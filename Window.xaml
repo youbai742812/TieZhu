@@ -1,0 +1,96 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="贴祝" WindowStartupLocation="CenterScreen" Width="1010" Height="730" MinWidth="788" MinHeight="574" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#101C36" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+  <Window.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".78,1"><GradientStop Color="#F9FBFF" Offset="0"/><GradientStop Color="#E5EFFF" Offset=".77"/></LinearGradientBrush></Window.Background>
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="MinHeight" Value="36"/><Setter Property="Padding" Value="13,6"/>
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#145AFF"/><Setter Property="Background" Value="#EEF4FF"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".77"/></Trigger>
+         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".58"/></Trigger>
+         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".48"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background"><Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#3986FF" Offset="0"/><GradientStop Color="#1040EA" Offset="1"/></LinearGradientBrush></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="FontSize" Value="15"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Foreground" Value="#122342"/><Setter Property="CaretBrush" Value="#145AFF"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="12,0"/>
+    </Style>
+  </Window.Resources>
+  <Grid Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}">
+    <Grid Margin="15,14,15,15">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="15"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="48"/><RowDefinition Height="51"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Button x:Name="Brand" Padding="0" Background="Transparent" HorizontalContentAlignment="Left" ToolTip="点我贴猪">
+          <StackPanel Orientation="Horizontal">
+            <Image x:Name="Pig" Width="65" Height="65" Margin="4,0,7,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="贴祝" FontSize="29" FontWeight="Bold" Foreground="#101C36" VerticalAlignment="Center"/>
+            <Border Background="#145AFF" CornerRadius="12" VerticalAlignment="Center" Height="22" Width="32" Margin="6,-7,0,0"><TextBlock Text="•••" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          </StackPanel>
+        </Button>
+        <Button x:Name="Open" Grid.Row="1" Content="＋   打开群聊" Height="44"/>
+        <TextBlock Text="常用群" Grid.Row="2" Margin="10,22,0,9" Foreground="#61718B" FontSize="13" FontWeight="SemiBold"/>
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Pins"/></ScrollViewer>
+        <StackPanel Grid.Row="4">
+          <TextBlock x:Name="Status" Text="○  当前未连接" HorizontalAlignment="Center" Foreground="#145AFF" FontSize="13" Margin="0,10,0,2"/>
+          <Button x:Name="Settings" Content="选择账号或 QQ 路径" FontSize="12" Background="Transparent" Foreground="#58718F" MinHeight="28"/>
+          <Button x:Name="Disconnect" Content="断开并清缓存" Background="Transparent" Foreground="#516582"/>
+          <TextBlock Text="闲置 3 分钟自动断开" HorizontalAlignment="Center" Foreground="#61718B" FontSize="12" Margin="0,4,0,5"/>
+        </StackPanel>
+      </Grid>
+      <Border Grid.Column="2" Background="White" CornerRadius="21" Padding="23,18,22,12">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid x:Name="Home">
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="0.9*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly">
+             <StackPanel Width="650">
+              <Grid Height="282">
+                <Ellipse Width="540" Height="273"><Ellipse.Fill><RadialGradientBrush><GradientStop Offset="0" Color="#DCEBFF"/><GradientStop Offset="1" Color="#00F5FAFF"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+                <Canvas x:Name="Waves" Width="650" Height="280" ClipToBounds="True"/>
+                <Image x:Name="Pod" Width="346" Height="279" Cursor="Hand" ToolTip="点我试试「贴猪」" RenderOptions.BitmapScalingMode="HighQuality"/>
+              </Grid>
+              <TextBlock Text="今天，祝谁？" Foreground="#101C36" FontWeight="Bold" FontSize="34" HorizontalAlignment="Center"/>
+              <TextBlock Text="输入 QQ 群号，给群友的消息贴个祝。" Foreground="#61718B" FontSize="16" HorizontalAlignment="Center" Margin="0,8,0,24"/>
+              <Grid Width="520" Height="51">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
+                <Border Background="#F6F9FE" BorderBrush="#D5E3FA" BorderThickness="1" CornerRadius="14">
+                  <Grid><TextBlock x:Name="Example" Text="输入或粘贴群号" Foreground="#7284A5" VerticalAlignment="Center" Margin="14,0"/><TextBox x:Name="Group" MaxLength="64"/></Grid>
+                </Border>
+                <Button x:Name="Go" Grid.Column="1" Style="{StaticResource Primary}" Content="载入消息  →" Margin="10,0,0,0" FontSize="15"/>
+              </Grid>
+              <Button x:Name="Return" Content="返回当前群聊" HorizontalAlignment="Center" Background="Transparent" Visibility="Hidden" Margin="0,7,0,0"/>
+             </StackPanel>
+            </Viewbox>
+            <TextBlock Grid.Row="3" Text="首次连接会下载 NeroNet   ·   非官方工具" FontSize="12" Foreground="#7285A7" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+          </Grid>
+          <Grid x:Name="Chat" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="62"/><RowDefinition Height="44"/><RowDefinition Height="31"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="Star" Content="☆ 收藏"/><Button x:Name="Refresh" Content="↻  刷新" Margin="8,0,0,0"/></StackPanel>
+              <StackPanel VerticalAlignment="Center"><TextBlock x:Name="Caption" FontSize="23" FontWeight="Bold" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="Subtitle" FontSize="12" Foreground="#61718B"/></StackPanel>
+            </DockPanel>
+            <DockPanel Grid.Row="1">
+              <CheckBox x:Name="Auto" DockPanel.Dock="Right" Content="每 15 秒刷新" Margin="14,0,0,0" Foreground="#516582" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+              <Border Background="#F7FAFE" BorderBrush="#D5E3FA" BorderThickness="1" CornerRadius="11" Margin="0,2">
+                <Grid><TextBlock x:Name="SearchHint" Foreground="#7284A5" Text="搜群昵称、QQ 号或内容    Ctrl + F" Margin="14,0" VerticalAlignment="Center"/><TextBox x:Name="Search" Margin="0,0,37,0"/><Button x:Name="Clear" Content="×" FontSize="18" HorizontalAlignment="Right" Background="Transparent" Foreground="#61718B" MinHeight="24" Padding="10,2"/></Grid>
+              </Border>
+            </DockPanel>
+            <TextBlock x:Name="Count" Grid.Row="2" FontSize="12" Foreground="#61718B" VerticalAlignment="Center"/>
+            <ScrollViewer x:Name="Feed" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Rows"/></ScrollViewer>
+            <Button x:Name="Older" Grid.Row="4" Content="加载更早的消息" Foreground="#516582" Background="Transparent" MinHeight="30" FontSize="13"/>
+          </Grid>
+          <StackPanel Grid.Row="1"><ProgressBar x:Name="Busy" Height="3" Foreground="#347AFF" BorderThickness="0" Visibility="Hidden" IsIndeterminate="True" Margin="0,4"/>
+            <TextBlock x:Name="Hint" FontSize="13" Foreground="#145AFF" TextWrapping="Wrap" HorizontalAlignment="Center" MinHeight="20"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+    <Canvas x:Name="Fun" ClipToBounds="True" IsHitTestVisible="False"/>
+  </Grid>
+</Window>

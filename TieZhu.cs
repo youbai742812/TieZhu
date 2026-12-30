@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+internal sealed class TieZhu {
+    internal readonly Window win;
+    readonly TextBox group,search;
+    readonly StackPanel rows,pins;
+    readonly ScrollViewer feed;
+    readonly Dictionary<string,string> fav;
+    readonly Dictionary<string,BitmapSource> art=new Dictionary<string,BitmapSource>();
+    readonly List<ChatLine> list=new List<ChatLine>();
+    readonly HashSet<long> given=new HashSet<long>();
+    readonly DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
+    readonly DispatcherTimer animation=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(24)};
+    readonly CancellationTokenSource cancel=new CancellationTokenSource();
+    readonly Canvas fun;
+    readonly Stopwatch elapsed=new Stopwatch();
+    readonly string pinFile=Path.Combine(LocalQQ.Private,"starred-groups.json");
+    readonly string qqFile=Path.Combine(LocalQQ.Private,"qq-path.txt");
+    internal Func<long,LocalQQ> factory = null;
+    internal LocalQQ current;
+    internal bool pending;
+    bool closing,done,end,allowClose;
+    string account="",qq="";
+    DateTime last=DateTime.UtcNow,lastRefresh=DateTime.MinValue,press=DateTime.MinValue;
+    long lastKey;
+    static Brush ColorOf(string hex) {return (Brush)new BrushConverter().ConvertFromString(hex);}
+    internal T Get<T>(string id) where T:class {return (T)win.FindName(id);}
+    Button B(string id){return Get<Button>(id);}
+    TextBlock L(string id){return Get<TextBlock>(id);}
+    void Show(string id,bool visible){Get<UIElement>(id).Visibility=visible?Visibility.Visible:Visibility.Collapsed;}
+    static Stream Resource(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
+    BitmapSource Pic(string name) {
+        if(!art.ContainsKey(name))
+            using(var s=Resource(name)){
+                var img=BitmapFrame.Create(s,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+                img.Freeze();art[name]=img;
+            }
+        return art[name];
+    }
+    static TextBlock Label(string text,double size,string color,bool strong=false){
+        return new TextBlock{Text=text,FontSize=size,Foreground=ColorOf(color),FontWeight=strong?FontWeights.SemiBold:FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+    }
+    void Notice(string msg,bool error=false) { L("Hint").Foreground=ColorOf(error?"#BB254C":"#145AFF"); L("Hint").Text=msg;}
+    static void MenuItemFor(ContextMenu m,string title,Action act) {
+        var item=new MenuItem{Header=title};item.Click+=(s,e)=>act();m.Items.Add(item);
+    }
+    static string ReadText(string file){try{return File.ReadAllText(file).Trim();}catch(IOException){return "";}catch(UnauthorizedAccessException){return "";}}
+    internal TieZhu() {
+        using(var input=Resource("Window.xaml"))win=(Window)XamlReader.Load(input);
+        win.Width=Math.Min(win.Width,SystemParameters.WorkArea.Width-16);
+        win.Height=Math.Min(win.Height,SystemParameters.WorkArea.Height-16);
+        using(var ico=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location))
+            win.Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(ico.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+        Get<Image>("Pig").Source=Pic("jump2.png");Get<Image>("Pod").Source=Pic("pod.png");
+        fun=Get<Canvas>("Fun");
+        var waves=Get<Canvas>("Waves");
+        for(int i=0;i<10;i++){
+            var wave=new System.Windows.Shapes.Polyline{Stroke=ColorOf(i<5?"#556899FF":"#443FAAFF"),StrokeThickness=.65};
+            for(int x=0;x<=650;x+=2)wave.Points.Add(new Point(x,152+Math.Sin(x/84.0+i*.164)*(21+i*.65)+Math.Sin(x/43.0)*7));
+            waves.Children.Add(wave);
+        }
+        group=Get<TextBox>("Group");search=Get<TextBox>("Search");
+        feed=Get<ScrollViewer>("Feed");rows=Get<StackPanel>("Rows");pins=Get<StackPanel>("Pins");
+        try{fav=new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(ReadText(pinFile));}catch(Exception){}
+        if(fav==null)fav=new Dictionary<string,string>();
+        qq=ReadText(qqFile);
+        B("Brand").Click+=(s,e)=>Play();Get<Image>("Pod").MouseLeftButtonDown+=(s,e)=>Play();
+        group.TextChanged+=(s,e)=>Show("Example",group.Text=="");
+        group.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;Go();}};
+        search.TextChanged+=(s,e)=>{Show("SearchHint",search.Text=="");Render();feed.ScrollToTop();};
+        B("Clear").Click+=(s,e)=>{search.Clear();search.Focus();};
+        B("Open").Click+=(s,e)=>Home();
+        B("Go").Click+=(s,e)=>Go();
+        B("Return").Click+=(s,e)=>Chat();
+        B("Refresh").Click+=(s,e)=>Reload();
+        B("Older").Click+=async(s,e)=>{if(current!=null)await Load(current.Group,true,false);};
+        B("Star").Click+=(s,e)=>{if(current!=null)Pin(current.Group,false);};
+        B("Settings").Click+=(s,e)=>{if(!pending&&current==null)Choose(true);};
+        B("Disconnect").Click+=async(s,e)=>await Disconnect();
+        win.PreviewMouseDown+=(s,e)=>last=DateTime.UtcNow;win.PreviewMouseWheel+=(s,e)=>last=DateTime.UtcNow;
+        win.PreviewKeyDown+=(s,e)=>{
+            last=DateTime.UtcNow;if(pending)return;
+            if(e.Key==Key.F5){e.Handled=true;Reload();}
+            if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.L){Home();e.Handled=true;}
+            if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F&&current!=null){Chat();search.Focus();search.SelectAll();e.Handled=true;}
+        };
+        clock.Tick+=async (s,e)=>{
+            if(pending||closing||current==null)return;
+            var now=DateTime.UtcNow;
+            if((now-last).TotalSeconds>=180) {await Disconnect();return;}
+            if(Get<CheckBox>("Auto").IsChecked==true&&(now-lastRefresh).TotalSeconds>=15
+              &&Get<Grid>("Chat").IsVisible&&!feed.IsMouseOver&&feed.VerticalOffset<1&&win.IsEnabled)
+                await Load(current.Group,false,true);
+        };
+        animation.Tick+=(s,e)=>Animate();
+        win.Closing+=(s,e)=>{
+            if(allowClose)return;
+            if(!pending&&current==null){clock.Stop();animation.Stop();return;}
+            e.Cancel=true;
+            if(closing)return;
+            closing=true;cancel.Cancel();Notice("正在断开并关闭…");
+            if(!pending)win.Dispatcher.BeginInvoke(new Action(async()=>await Disconnect()));
+        };
+        win.Loaded+=(s,e)=>{group.Focus();clock.Start();};
+        FillPins();Enabled();
+    }
+    void Play() {
+        fun.Children.Clear();
+        for(int j=0;j<3;j++)fun.Children.Add(new Image{Width=76+j*10,Height=76+j*10,Source=Pic("jump2.png")});
+        elapsed.Restart();animation.Start();
+    }
+    void Animate() {
+        double t=elapsed.Elapsed.TotalSeconds;
+        if(t>3.15){animation.Stop();fun.Children.Clear();return;}
+        for(int j=0;j<fun.Children.Count;j++){
+            var img=(Image)fun.Children[j];double u=(t-.19*j)/2.55;
+            img.Source=Pic("jump"+((int)(t*18+j*3)%12)+".png");
+            Canvas.SetLeft(img,-106+u*(win.ActualWidth+220));
+            Canvas.SetTop(img,win.ActualHeight-147-j*69-72*Math.Abs(Math.Sin(4*Math.PI*u)));
+        }
+    }
+    void Enabled() {
+        foreach(string k in new[]{"Open","Go","Group","Return","Pins","Star","Refresh","Older","Rows","Auto","Settings"})
+            Get<UIElement>(k).IsEnabled=!pending;
+        B("Settings").IsEnabled=!pending&&current==null;
+        B("Disconnect").IsEnabled=!pending&&(current!=null||done);
+        Get<ProgressBar>("Busy").Visibility=pending?Visibility.Visible:Visibility.Hidden;
+        B("Return").Visibility=current!=null?Visibility.Visible:Visibility.Hidden;
+        L("Status").Text=current==null?"○  当前未连接":"●  QQ  尾号 "+current.Account.Substring(current.Account.Length-4);
+    }
+    void Home() {
+        if(pending)return;
+        Show("Home",true);Show("Chat",false);Notice("");group.Focus();group.SelectAll();Enabled();
+    }
+    void Chat() {
+        if(current==null)return;
+        string id=current.Group.ToString();
+        Show("Home",false);Show("Chat",true);
+        L("Caption").Text=fav.ContainsKey(id)?fav[id]:"群聊 "+id;
+        L("Subtitle").Text="群号 "+id+"   ·   最新消息在上方";
+        B("Star").Content=fav.ContainsKey(id)?"★ 已收藏":"☆ 收藏";
+    }
+    string Prompt(string title,string label,string value,string[] options=null) {
+        var d=new Window{Title=title,Owner=win,Width=388,Height=214,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,
+            FontFamily=win.FontFamily,FontSize=14,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Brushes.White};
+        var panel=new StackPanel{Margin=new Thickness(22,18,22,12)};
+        d.Content=panel;panel.Children.Add(Label(label,14,"#203052",true));
+        var box=new ComboBox{IsEditable=true,Text=value,ItemsSource=options,IsTextSearchEnabled=false,
+           Height=34,VerticalContentAlignment=VerticalAlignment.Center,Margin=new Thickness(0,12,0,16)};
+        panel.Children.Add(box);
+        var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
+        var ok=new Button{Content="确定",IsDefault=true,Width=86,Style=(Style)win.FindResource("Primary")};
+        ok.Click+=(s,e)=>d.DialogResult=true;
+        actions.Children.Add(new Button{Content="取消",IsCancel=true,Width=78,Margin=new Thickness(0,0,9,0),Style=(Style)win.FindResource(typeof(Button))});
+        actions.Children.Add(ok);panel.Children.Add(actions);
+        d.Loaded+=(s,e)=>box.Focus();return d.ShowDialog()==true?box.Text.Trim():null;
+    }
+    bool Choose(bool change) {
+        if(factory!=null)return true;
+        string path=qq;
+        if(String.IsNullOrEmpty(path)||!Path.IsPathRooted(path)||!String.Equals(Path.GetFileName(path),"QQ.exe",StringComparison.OrdinalIgnoreCase)){
+            path="";
+            foreach(var p in Process.GetProcessesByName("QQ")){
+                using(p){try{if(p.MainWindowHandle!=IntPtr.Zero)path=p.MainModule.FileName;}catch(Exception){}}
+            }
+        }
+        if(change||String.IsNullOrEmpty(path)){
+            var picker=new OpenFileDialog{Title="请选择你安装的电脑版 QQ.exe",Filter="QQ (QQ.exe)|QQ.exe",FileName="QQ.exe"};
+            if(!String.IsNullOrEmpty(path))picker.InitialDirectory=Path.GetDirectoryName(path);
+            if(picker.ShowDialog(win)!=true)return false;
+            path=picker.FileName;
+        }
+        if(!String.Equals(Path.GetFileName(path),"QQ.exe",StringComparison.OrdinalIgnoreCase)){
+            Notice("请选择安装目录里的 QQ.exe。",true);return false;
+        }
+        string id=account;
+        if(change||String.IsNullOrEmpty(id)){
+            var choices=new List<string>();
+            try {
+                var docs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"Tencent Files");
+                foreach(var folder in Directory.EnumerateDirectories(docs)){
+                    string n=Path.GetFileName(folder);if(Regex.IsMatch(n,@"^[1-9]\d{4,10}$"))choices.Add(n);
+                }
+            } catch(IOException){}catch(UnauthorizedAccessException){}
+            if(!change&&choices.Count==1)id=choices[0];
+            else id=Prompt("选择 QQ 账号","填写或选择当前已登录的 QQ 号",id,choices.ToArray());
+            if(id==null)return false;
+            if(!Regex.IsMatch(id,@"^[1-9][0-9]{4,10}$")){Notice("请填写登录中的数字 QQ 号。",true);return false;}
+        }
+        qq=path;account=id;
+        try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(qqFile,path,new UTF8Encoding(false));}
+        catch(IOException){}catch(UnauthorizedAccessException){}
+        return true;
+    }
+    void FillPins() {
+        pins.Children.Clear();
+        foreach(var kv in fav){
+            long no;if(!long.TryParse(kv.Key,out no)||no<1000||no>999999999999L)continue;
+            var wrap=new DockPanel();
+            string name=String.IsNullOrEmpty(kv.Value)?kv.Key:kv.Value;
+            var initial=Label(System.Globalization.StringInfo.GetNextTextElement(name),16,"White",true);
+            initial.HorizontalAlignment=HorizontalAlignment.Center;
+            wrap.Children.Add(new Border{CornerRadius=new CornerRadius(10),Background=ColorOf("#145AFF"),Height=36,Width=36,Child=initial,Margin=new Thickness(0,0,9,0)});
+            var info=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+            info.Children.Add(Label(name,14,"#122241",true));info.Children.Add(Label(kv.Key,11,"#61718B"));wrap.Children.Add(info);
+            var b=new Button{Content=wrap,HorizontalContentAlignment=HorizontalAlignment.Stretch,MinHeight=53,Margin=new Thickness(0,1,2,4),
+                Background=current!=null&&current.Group==no?Brushes.White:Brushes.Transparent,ToolTip="右键修改备注或取消收藏"};
+            b.Click+=async(s,e)=>await Load(no,false,false);
+            var menu=new ContextMenu();MenuItemFor(menu,"修改备注",()=>Pin(no,false));MenuItemFor(menu,"取消收藏",()=>Pin(no,true));b.ContextMenu=menu;
+            pins.Children.Add(b);
+        }
+        if(pins.Children.Count==0){
+            var hint=Label("群聊打开后，点右上角的\n☆ 加入常用群。",13,"#61718B");
+            hint.Margin=new Thickness(10,6,0,0);pins.Children.Add(hint);
+        }
+    }
+    void Pin(long id,bool remove){
+        if(pending)return;
+        string key=id.ToString();
+        if(remove)fav.Remove(key);
+        else {
+            string val=Prompt("常用群","给群起个只有自己能看到的备注",fav.ContainsKey(key)?fav[key]:"");
+            if(val==null)return;
+            if(val.Length>24){Notice("备注请控制在 24 个字以内。",true);return;}
+            fav[key]=val==""?key:val;
+        }
+        try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(pinFile,LocalQQ.Json(fav),new UTF8Encoding(false));}
+        catch(Exception){Notice("本机无法保存收藏。",true);}
+        FillPins();if(Get<Grid>("Chat").IsVisible)Chat();
+    }
+    void Go() {
+        var m=Regex.Match(group.Text.Trim(),@"^(?:QQ群号|群号|QQ群)?[\s:：]*([1-9][0-9]{3,11})$",RegexOptions.IgnoreCase);
+        if(!m.Success){Notice("请粘贴数字群号，可以在 QQ 群聊设置里复制。",true);return;}
+        OpenGroup(long.Parse(m.Groups[1].Value));
+    }
+    async void OpenGroup(long no){await Load(no,false,false);}
+    void Reload(){if(current!=null)OpenGroup(current.Group);}
+    bool Begin(string text){
+        if(pending||closing)return false;pending=true;Notice(text);Enabled();return true;
+    }
+    void End(bool automatic=false) {
+        pending=false;Enabled();if(!automatic)last=DateTime.UtcNow;
+        if(closing)win.Dispatcher.BeginInvoke(new Action(async()=>await Disconnect()));
+    }
+    void Wipe(){list.Clear();given.Clear();rows.Children.Clear();search.Clear();Get<CheckBox>("Auto").IsChecked=false;end=false;lastKey=0;}
+    internal async Task Load(long no,bool more,bool automatic) {
+        if(pending||closing||no<1000||no>999999999999L)return;
+        bool change=current==null||current.Group!=no;
+        if(change&&!Choose(false))return;
+        if(!Begin(change?"正在连接本机 QQ…":more?"正在加载更早的消息…":"正在刷新…"))return;
+        Exception failure=null;
+        try {
+          try {
+            if(change) {
+                if(current!=null){await Task.Run(()=>current.Close());current=null;}
+                Wipe(); Show("Home",true);Show("Chat",false);group.Text=no.ToString();
+                var bridge=new Launcher(Launcher.DefaultRoot(),msg=>win.Dispatcher.Invoke(()=>Notice(msg)),cancel.Token);
+                var opening=factory!=null?factory(no):new LocalQQ(no,account,qq,bridge);
+                current=opening;
+                await Task.Run(()=>opening.Start(cancel.Token));
+            }
+            var old=feed.VerticalOffset;
+            long seq=more?list.Where(x=>x.Seq>0).Select(x=>x.Seq).DefaultIfEmpty(0).Min():0;
+            var fresh=await Task.Run(()=>current.Read(seq));
+            if(closing)return;
+            if(more)end=fresh.All(x=>list.Any(y=>x.Key==y.Key));else if(!automatic)end=false;
+            var all=fresh.Concat(list).GroupBy(m=>m.Key).Select(g=>g.First()).OrderByDescending(m=>m.Time).ThenByDescending(m=>m.Seq).Take(300).ToList();
+            list.Clear();list.AddRange(all);given.IntersectWith(list.Select(x=>x.Key));
+            if(!automatic){Chat();FillPins();group.Clear();}
+            Render();feed.ScrollToVerticalOffset(more?old:0);Notice("");
+          } catch(Exception err) {failure=err;}
+          if(failure!=null) {
+            Get<CheckBox>("Auto").IsChecked=false;
+            if(change&&current!=null) {
+                try{await Task.Run(()=>current.Close());current=null;}catch(Exception){done=true;}
+                account="";FillPins();
+            }
+            if(!closing)Notice(failure.Message,true);
+          }
+        } finally {lastRefresh=DateTime.UtcNow;End(automatic);}
+    }
+    internal async Task React(ChatLine row,bool add) {
+        if(current==null||!list.Contains(row)||(row.Key==lastKey&&(DateTime.UtcNow-press).TotalMilliseconds<420)
+            ||!Begin(add?"正在贴祝…":"正在撤下…"))return;
+        press=DateTime.UtcNow;lastKey=row.Key;
+        try{
+            await Task.Run(()=>current.React(row.Key,add));
+            if(add)given.Add(row.Key);else given.Remove(row.Key);
+            double y=feed.VerticalOffset;Render();feed.ScrollToVerticalOffset(y);
+            Notice(add?"已给 "+row.Name+" 贴祝。点「撤下」即可取消。":"已取消你在这条消息上的祝。");
+        }catch(Exception err){Notice("没有自动重发。"+err.Message,true);}finally{End();}
+    }
+    async void Stamp(ChatLine m,bool add){await React(m,add);}
+    internal void Render(){
+        rows.Children.Clear();string q=search.Text.Trim();
+        foreach(var m in list){
+            if((m.Name+" "+m.Uid+" "+m.Body).IndexOf(q,StringComparison.OrdinalIgnoreCase)<0)continue;
+            bool down=given.Contains(m.Key);
+            var dock=new DockPanel();
+            var more=new Button{Content="⋯",Foreground=ColorOf("#61718B"),Background=Brushes.Transparent,Padding=new Thickness(9,3,5,3)};
+            var menu=new ContextMenu();
+            Action detail=()=>MessageBox.Show(win,m.Body,m.Name+"  ·  "+m.Clock,MessageBoxButton.OK,MessageBoxImage.None);
+            MenuItemFor(menu,"查看完整消息",detail);MenuItemFor(menu,"取消我之前贴的祝",()=>Stamp(m,false));
+            more.ContextMenu=menu;more.Click+=(s,e)=>{menu.PlacementTarget=more;menu.IsOpen=true;};
+            DockPanel.SetDock(more,Dock.Right);dock.Children.Add(more);
+            var content=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+            if(!down)content.Children.Add(new Image{Source=win.Icon,Width=17,Height=17,Margin=new Thickness(0,0,4,0)});
+            content.Children.Add(Label(down?"↶ 撤下":"贴祝",14,"#145AFF",true));
+            var act=new Button{Content=content,VerticalAlignment=VerticalAlignment.Center,MinWidth=85,Background=down?Brushes.White:ColorOf("#EDF4FF")};
+            act.Click+=(s,e)=>Stamp(m,!down);DockPanel.SetDock(act,Dock.Right);dock.Children.Add(act);
+            var initial=Label(System.Globalization.StringInfo.GetNextTextElement(m.Name+"群"),16,"#CA4265",true);initial.HorizontalAlignment=HorizontalAlignment.Center;
+            dock.Children.Add(new Border{Height=43,Width=43,Background=ColorOf("#FFE5ED"),CornerRadius=new CornerRadius(22),Child=initial,Margin=new Thickness(0,0,10,0)});
+            var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Background=Brushes.Transparent,Cursor=Cursors.Hand,Margin=new Thickness(0,0,8,0)};
+            text.Children.Add(Label(m.Name+"     "+m.Clock+(down?"    ㊗":""),12,"#526987",true));
+            var body=Label(m.Body,16,"#101C36");body.Margin=new Thickness(0,5,0,0);text.Children.Add(body);text.MouseLeftButtonUp+=(s,e)=>detail();
+            dock.Children.Add(text);
+            rows.Children.Add(new Border{Child=dock,Background=down?ColorOf("#ECF3FF"):Brushes.White,CornerRadius=new CornerRadius(13),
+                Padding=new Thickness(10,9,8,9),MinHeight=72,Margin=new Thickness(0,1,2,1),BorderBrush=ColorOf("#EDF2FC"),BorderThickness=new Thickness(0,0,0,1)});
+        }
+        L("Count").Text=(q==""?"":"找到 "+rows.Children.Count+" 条    ·    ")+"已载入 "+list.Count+" 条消息";
+        Show("Older",!end&&list.Count<300&&list.Any(m=>m.Seq>0));
+    }
+    internal async Task Disconnect(){
+        if(pending)return;
+        pending=true;Enabled();Notice("正在断开并清理缓存…");
+        try {
+            if(current!=null)await Task.Run(()=>current.Close());
+            current=null;done=false;account="";Wipe();group.Clear();FillPins();
+            Show("Chat",false);Show("Home",true);
+            Notice("已断开，本次缓存已清理。");
+        } catch(Exception err) {done=true;Notice(err.Message,true);}
+        finally {
+            pending=false;Enabled();
+            if(closing){allowClose=true;clock.Stop();animation.Stop();win.Close();}
+        }
+    }
+    [STAThread]
+    static void Main(string[] args){
+        using(var single=new Mutex(false,@"Local\TieZhu-Desktop")) {
+            try{if(!single.WaitOne(0)){MessageBox.Show("贴祝已经打开。请切回原窗口操作。","贴祝");return;}}
+            catch(AbandonedMutexException){}
+            try{
+                var app=new Application();
+                if(args.Contains("--stop")){
+                    var bridge=new Launcher(Launcher.DefaultRoot(),s=>{},CancellationToken.None);
+                    bridge.Prepare();LocalQQ.ClearOld(bridge);MessageBox.Show("已清理贴祝会话。","贴祝");return;
+                }
+                var z=new TieZhu();
+                if(args.Contains("--choose"))z.win.ContentRendered+=(s,e)=>z.Choose(true);
+                app.Run(z.win);
+            }catch(Exception ex){MessageBox.Show(ex.GetBaseException().Message,"贴祝");}
+        }
+    }
+}

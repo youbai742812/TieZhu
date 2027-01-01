@@ -141,12 +141,12 @@ internal class LocalQQ {
         return d!=null&&Number(d,"group_id")==Group&&Text(d,"self_id",Account)==Account
           &&Text(d,"message_type",history?"group":"")=="group";
     }
-    internal void React(long id,bool add) {
+    internal void React(long id,Reaction face,bool add) {
         if(Account!=Me())throw new IOException("登录账号变了，已取消。");
         var target=Call("get_msg",new{message_id=id}) as Dict;
         if(!InGroup(target,false)||id==0||Number(target,"message_id")!=id)
             throw new IOException("这条消息不属于当前群，已取消。");
-        Call("set_msg_emoji_like",new{message_id=id,emoji_id=((int)'㊗').ToString(),set=add});
+        Call("set_msg_emoji_like",new{message_id=id,emoji_id=face.Id,set=add});
     }
     static string Clean(string s) {return Regex.Replace(s,@"[\s\p{Cc}]+"," ").Trim();}
     static string Body(Dict d) {
@@ -169,7 +169,7 @@ internal class LocalQQ {
         }
         return Clean(s.ToString());
     }
-    internal List<ChatLine> Read(long before) {
+    internal virtual List<ChatLine> Read(long before) {
         var q=new Dict{{"group_id",Group},{"count",30}};
         if(before>0){q["message_seq"]=before;q["reverse_order"]=true;}
         var data=Call("get_group_msg_history",q);

@@ -1,27 +1,45 @@
-# 贴祝 ㊗️
+# 贴㊗️ 2.0 · Windows 和安卓双端
 
-QQ 群消息的回应面板里找不到 ㊗️ 了？用这个小窗，给原消息贴回去。
+> 疯狂星期四，V 我 50。  
+> 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
-> 群友说「疯狂星期四，V 我 50」。钱可以没有，㊗️ 得给他贴上。
+QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-[**下载 TieZhu.exe**](https://github.com/youbai742812/TieZhu/releases/latest/download/TieZhu.exe)　·　[发布页](https://github.com/youbai742812/TieZhu/releases/latest)　·　Windows 10 / 11 x64
+[**下载 Windows 版**](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu.exe)　·　[**下载安卓 APK**](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu-2.0-Android.apk)　·　[双端源码](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu-2.0-source.zip)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.0)
 
 ![贴祝的小猪](祝宝/jump2.png)
 
-## 怎么用
+## 挑一个，贴到原消息下面
 
-1. 登录电脑版 QQ，双击 `TieZhu.exe`。不用装 Python。
-2. 粘贴群号，按回车。如果弹出选择框，选择本机的 `QQ.exe` 和当前登录的账号。
-3. 第一次载入消息需要联网。窗口会提示正在下载什么，准备好后自动继续。连接失败时，重新点「载入消息」即可重试。
-4. 在想回应的消息右边点「贴祝」。会给那条消息贴上 ㊗️，不会往群里发一条新消息。点「撤下」可以取消。
+㊗️ 🍬 🐎 🐔 🐸 🐶　👻 💩 💣 💉 🔫 🚬　👎 🙏 👆 👀 👢 🏪
 
-想贴猪？点一下左上角的小猪，只有你自己看得见。
+- 两端都能先用模拟群聊试贴，不会连接 QQ。真实连接需要首次联网下载组件，以后会复用。
+- 进群后点「换表情」。默认是 ㊗️，选好后点消息右侧才会贴。换一个可以在同一条消息下接着贴。
+- 再点一次可撤下同款。电脑上还能点消息下方的小图标逐个撤下。两端各自记住上次选择，模拟体验不改变真实设置。
+- 18 款均通过本地模拟接口的添加和撤下测试。不同 QQ 版本和群的支持情况可能有差异，实际结果以原消息为准。超时后请先查看原群，避免重复操作。
+
+## 安卓手机
+
+1. Android 8 以上的 ARM64 手机直接装 APK，免 Root，不需要电脑。先打开贴祝，点「直接安装 Termux」，已有 Termux 会跳过。
+2. 点「复制设置并打开 Termux」，等出现 `$` 后粘贴、回车，回贴祝授权。此设置会允许已获授权的应用在 Termux 执行命令，权限只给信任的应用。
+3. 填自己的 QQ 号，点「准备并登录」。首次联网下载 Ubuntu、Linux QQ 和 NeroNet，建议连 Wi-Fi。按提示扫码登录，再选择群聊。
+4. 「菜单 → 开启悬浮祝宝」可从 QQ 上方打开小窗。重开后选中原表情，长按消息右侧按钮可以撤下以前的同款。
+
+安卓连接功能仍在试用阶段。尚未用实体手机走完扫码和群回应流程。保持 Termux 在后台运行，登录 Linux QQ 可能让同账号的电脑 QQ 下线。两个版本可以各自独立运行。
+
+[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.0/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
+
+## Windows 10 / 11 x64
+
+1. 登录电脑版 QQ，双击 `TieZhu.exe`。不用安装 Python。
+2. 粘贴群号，按回车。按提示选择 QQ 程序和账号。首次连接要联网，失败时点「载入消息」重试。
+3. 按 Ctrl + E 或点「换表情」，再点消息右边的「贴上」。按 Esc 可收起选择器。
 
 ## 常用操作
 
 | 想做什么 | 怎么操作 |
 | --- | --- |
-| 取消以前贴的祝 | 点消息右边的「⋯」，选「取消我之前贴的祝」 |
+| 撤下以前贴的表情 | 选好同款，点消息右边的「⋯」，再选「撤下以前贴的…」 |
 | 收藏一个群 | 点右上角的星星，右键常用群可以改备注或取消收藏 |
 | 搜人或搜消息 | 按 Ctrl + F，搜索已载入的昵称、QQ 号和消息内容 |
 | 往前翻 | 点「加载更早的消息」，每次加载 30 条 |
@@ -37,10 +55,10 @@ QQ 群消息的回应面板里找不到 ㊗️ 了？用这个小窗，给原消
 - 下载的组件独立缓存，之后直接复用。优先放在 `D:\Softwares\Runtimes\TieZhu\<用户 SID>`，D 盘不可用时改放在 `%LOCALAPPDATA%\TieZhu\runtime`。
 - 不需要解压旧离线包，也不用自己配置环境。
 
-## 数据和使用范围
+## Windows 数据和使用范围
 
 - 连接组件在本机运行，接口只监听回环地址。贴祝只请求所选群的近期消息，回应前会核对账号、群号和消息。
-- 点「断开并清缓存」、关闭窗口或闲置 3 分钟后，程序会断开并清理本次会话。收藏的群号、备注和 QQ 路径保存在 `%LOCALAPPDATA%\TieZhu`，已下载的组件会保留。请勿分享这些本机目录。
+- 点「断开并清缓存」、关闭窗口或闲置 3 分钟后，程序会断开并清理本次会话。收藏的群号、备注、表情偏好和 QQ 路径保存在 `%LOCALAPPDATA%\TieZhu`，已下载的组件会保留。请勿分享这些本机目录。
 - 这是非官方、免费、非商业的第三方工具，与腾讯和 [NeroNet](https://github.com/RinkaSK/NeroNet) 项目组无隶属关系。QQ 更新可能影响兼容性。请遵守 QQ 使用规则。
 
 ## 自己编译
@@ -48,3 +66,7 @@ QQ 群消息的回应面板里找不到 ㊗️ 了？用这个小窗，给原消
 在 Windows 10 / 11 x64 上下载并解压源码，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
 
 入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。仓库里保留的早期 Python 代码不参与 EXE 的构建和运行。
+
+双端源码包中，Windows 源码在根目录，安卓源码在 `Android/`，编译方法见其中的 README。APK 和 EXE 都不捆绑运行环境。
+
+Windows 表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。

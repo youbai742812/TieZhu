@@ -26,7 +26,9 @@ internal sealed class TieZhu {
     readonly Dictionary<string,string> fav;
     readonly Dictionary<string,BitmapSource> art=new Dictionary<string,BitmapSource>();
     readonly List<ChatLine> list=new List<ChatLine>();
-    readonly HashSet<long> given=new HashSet<long>();
+    readonly Dictionary<long,HashSet<Reaction>> given=new Dictionary<long,HashSet<Reaction>>();
+    Reaction face=Reaction.All[0];
+    readonly string faceFile=Path.Combine(LocalQQ.Private,"selected-face.txt");
     readonly DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
     readonly DispatcherTimer animation=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(24)};
     readonly CancellationTokenSource cancel=new CancellationTokenSource();
@@ -41,6 +43,7 @@ internal sealed class TieZhu {
     string account="",qq="";
     DateTime last=DateTime.UtcNow,lastRefresh=DateTime.MinValue,press=DateTime.MinValue;
     long lastKey;
+    Reaction lastFace;
     static Brush ColorOf(string hex) {return (Brush)new BrushConverter().ConvertFromString(hex);}
     internal T Get<T>(string id) where T:class {return (T)win.FindName(id);}
     Button B(string id){return Get<Button>(id);}
@@ -87,6 +90,15 @@ internal sealed class TieZhu {
         group.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;Go();}};
         search.TextChanged+=(s,e)=>{Show("SearchHint",search.Text=="");Render();feed.ScrollToTop();};
         B("Clear").Click+=(s,e)=>{search.Clear();search.Focus();};
+        face=SavedFace();
+        B("Trial").Click+=async(s,e)=>{if(current==null)await Load(10001,false,false,true);};
+        B("ChooseFace").Click+=(s,e)=>ToggleFaces();
+        B("HideFace").Click+=(s,e)=>HideFaces();
+        Get<ScrollViewer>("Feed").PreviewMouseDown+=(s,e)=>{
+            if(Get<Border>("Palette").IsVisible){HideFaces();e.Handled=true;}
+        };
+        search.GotKeyboardFocus+=(s,e)=>HideFaces();
+        SyncPicker();
         B("Open").Click+=(s,e)=>Home();
         B("Go").Click+=(s,e)=>Go();
         B("Return").Click+=(s,e)=>Chat();
@@ -98,6 +110,8 @@ internal sealed class TieZhu {
         win.PreviewMouseDown+=(s,e)=>last=DateTime.UtcNow;win.PreviewMouseWheel+=(s,e)=>last=DateTime.UtcNow;
         win.PreviewKeyDown+=(s,e)=>{
             last=DateTime.UtcNow;if(pending)return;
+            if(e.Key==Key.Escape&&Get<Border>("Palette").IsVisible){HideFaces();e.Handled=true;return;}
+            if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.E&&Get<Grid>("Chat").IsVisible){ToggleFaces();e.Handled=true;return;}
             if(e.Key==Key.F5){e.Handled=true;Reload();}
             if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.L){Home();e.Handled=true;}
             if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F&&current!=null){Chat();search.Focus();search.SelectAll();e.Handled=true;}
@@ -106,7 +120,7 @@ internal sealed class TieZhu {
             if(pending||closing||current==null)return;
             var now=DateTime.UtcNow;
             if((now-last).TotalSeconds>=180) {await Disconnect();return;}
-            if(Get<CheckBox>("Auto").IsChecked==true&&(now-lastRefresh).TotalSeconds>=15
+            if(!Get<Border>("Palette").IsVisible&&Get<CheckBox>("Auto").IsChecked==true&&(now-lastRefresh).TotalSeconds>=15
               &&Get<Grid>("Chat").IsVisible&&!feed.IsMouseOver&&feed.VerticalOffset<1&&win.IsEnabled)
                 await Load(current.Group,false,true);
         };
@@ -138,24 +152,28 @@ internal sealed class TieZhu {
         }
     }
     void Enabled() {
-        foreach(string k in new[]{"Open","Go","Group","Return","Pins","Star","Refresh","Older","Rows","Auto","Settings"})
+        foreach(string k in new[]{"Trial","ChooseFace","Palette","Open","Go","Group","Return","Pins","Star","Refresh","Older","Rows","Auto","Settings"})
             Get<UIElement>(k).IsEnabled=!pending;
         B("Settings").IsEnabled=!pending&&current==null;
         B("Disconnect").IsEnabled=!pending&&(current!=null||done);
         Get<ProgressBar>("Busy").Visibility=pending?Visibility.Visible:Visibility.Hidden;
         B("Return").Visibility=current!=null?Visibility.Visible:Visibility.Hidden;
-        L("Status").Text=current==null?"○  当前未连接":"●  QQ  尾号 "+current.Account.Substring(current.Account.Length-4);
+        Show("Trial",current==null);
+        B("Disconnect").Content=current is DemoChat?"退出模拟体验":"断开并清缓存";
+        L("Status").Text=current is DemoChat?"模拟体验  ·  不连接 QQ":current==null?"○  当前未连接":"●  QQ  尾号 "+current.Account.Substring(current.Account.Length-4);
     }
     void Home() {
         if(pending)return;
-        Show("Home",true);Show("Chat",false);Notice("");group.Focus();group.SelectAll();Enabled();
+        HideFaces();Show("Home",true);Show("Chat",false);Notice("");group.Focus();group.SelectAll();Enabled();
     }
     void Chat() {
         if(current==null)return;
         string id=current.Group.ToString();
         Show("Home",false);Show("Chat",true);
-        L("Caption").Text=fav.ContainsKey(id)?fav[id]:"群聊 "+id;
-        L("Subtitle").Text="群号 "+id+"   ·   最新消息在上方";
+        Show("Star",!(current is DemoChat));
+        Show("Auto",!(current is DemoChat));
+        L("Caption").Text=current is DemoChat?"周四吃什么":fav.ContainsKey(id)?fav[id]:"群聊 "+id;
+        L("Subtitle").Text=current is DemoChat?"模拟群聊   ·   不会发送到 QQ":"群号 "+id+"   ·   最新消息在上方";
         B("Star").Content=fav.ContainsKey(id)?"★ 已收藏":"☆ 收藏";
     }
     string Prompt(string title,string label,string value,string[] options=null) {
@@ -261,10 +279,11 @@ internal sealed class TieZhu {
         if(closing)win.Dispatcher.BeginInvoke(new Action(async()=>await Disconnect()));
     }
     void Wipe(){list.Clear();given.Clear();rows.Children.Clear();search.Clear();Get<CheckBox>("Auto").IsChecked=false;end=false;lastKey=0;}
-    internal async Task Load(long no,bool more,bool automatic) {
+    internal async Task Load(long no,bool more,bool automatic,bool demo=false) {
         if(pending||closing||no<1000||no>999999999999L)return;
-        bool change=current==null||current.Group!=no;
-        if(change&&!Choose(false))return;
+        bool change=current==null||current.Group!=no||(!demo && current is DemoChat && !Get<Grid>("Chat").IsVisible);
+        if(!automatic)HideFaces();
+        if(change&&!demo&&!Choose(false))return;
         if(!Begin(change?"正在连接本机 QQ…":more?"正在加载更早的消息…":"正在刷新…"))return;
         Exception failure=null;
         try {
@@ -272,8 +291,10 @@ internal sealed class TieZhu {
             if(change) {
                 if(current!=null){await Task.Run(()=>current.Close());current=null;}
                 Wipe(); Show("Home",true);Show("Chat",false);group.Text=no.ToString();
-                var bridge=new Launcher(Launcher.DefaultRoot(),msg=>win.Dispatcher.Invoke(()=>Notice(msg)),cancel.Token);
-                var opening=factory!=null?factory(no):new LocalQQ(no,account,qq,bridge);
+                face=demo?Reaction.All[0]:SavedFace();
+                SyncPicker();
+                LocalQQ opening=demo?new DemoChat():factory!=null?factory(no):new LocalQQ(no,account,qq,
+                    new Launcher(Launcher.DefaultRoot(),msg=>win.Dispatcher.Invoke(()=>Notice(msg)),cancel.Token));
                 current=opening;
                 await Task.Run(()=>opening.Start(cancel.Token));
             }
@@ -283,7 +304,7 @@ internal sealed class TieZhu {
             if(closing)return;
             if(more)end=fresh.All(x=>list.Any(y=>x.Key==y.Key));else if(!automatic)end=false;
             var all=fresh.Concat(list).GroupBy(m=>m.Key).Select(g=>g.First()).OrderByDescending(m=>m.Time).ThenByDescending(m=>m.Seq).Take(300).ToList();
-            list.Clear();list.AddRange(all);given.IntersectWith(list.Select(x=>x.Key));
+            list.Clear();list.AddRange(all);foreach(var id in given.Keys.Where(k=>!all.Any(x=>x.Key==k)).ToList())given.Remove(id);
             if(!automatic){Chat();FillPins();group.Clear();}
             Render();feed.ScrollToVerticalOffset(more?old:0);Notice("");
           } catch(Exception err) {failure=err;}
@@ -297,40 +318,95 @@ internal sealed class TieZhu {
           }
         } finally {lastRefresh=DateTime.UtcNow;End(automatic);}
     }
-    internal async Task React(ChatLine row,bool add) {
-        if(current==null||!list.Contains(row)||(row.Key==lastKey&&(DateTime.UtcNow-press).TotalMilliseconds<420)
-            ||!Begin(add?"正在贴祝…":"正在撤下…"))return;
-        press=DateTime.UtcNow;lastKey=row.Key;
+    Reaction SavedFace(){
+        string id=ReadText(faceFile);
+        return Reaction.All.FirstOrDefault(f=>f.Id==id)??Reaction.All[0];
+    }
+    static Image Icon(Reaction item,int size){
+        var img=new Image{Source=item.Art,Width=size,Height=size};
+        RenderOptions.SetBitmapScalingMode(img,BitmapScalingMode.HighQuality);return img;
+    }
+    StackPanel IconLabel(Reaction item,string label,int size,bool active=false){
+        var panel=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+        panel.Children.Add(Icon(item,size));
+        panel.Children.Add(Label("  "+label,14,active?"#C43359":"#145AFF",true));
+        return panel;
+    }
+    void HideFaces(){Show("Palette",false);}
+    void SyncPicker(){
+        B("ChooseFace").Content=IconLabel(face,"换表情 ▾",23);
+        B("ChooseFace").ToolTip="当前选中「"+face.Name+"」   ·   Ctrl + E 换表情";
+    }
+    internal void SelectFace(Reaction item){
+        if(pending)return;
+        face=item;SyncPicker();HideFaces();
+        double y=feed.VerticalOffset;Render();feed.ScrollToVerticalOffset(y);
+        Notice("已选「"+face.Name+"」。点消息右侧贴上，再点撤下。");
+        if(!(current is DemoChat)){
+            try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(faceFile,face.Id);}
+            catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
+    internal void ToggleFaces(){
+        if(pending)return;
+        if(Get<Border>("Palette").IsVisible){HideFaces();return;}
+        var grid=Get<System.Windows.Controls.Primitives.UniformGrid>("Faces");grid.Children.Clear();
+        foreach(var item in Reaction.All){
+            var content=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center};
+            content.Children.Add(Icon(item,30));
+            var name=Label(item.Name,12,item==face?"#FFFFFF":"#1C3D6E",true);
+            name.HorizontalAlignment=HorizontalAlignment.Center;name.Margin=new Thickness(0,3,0,0);
+            content.Children.Add(name);
+            var button=new Button{Tag=item,Padding=new Thickness(2,6,2,6),Margin=new Thickness(3),
+                Background=ColorOf(item==face?"#185BF2":"#EFF5FF"),Content=content,ToolTip=item.Name+"  ·  "+item.Id};
+            System.Windows.Automation.AutomationProperties.SetName(button,item.Name);
+            button.Click+=(s,e)=>SelectFace(item);grid.Children.Add(button);
+        }
+        Show("Palette",true);
+    }
+    internal bool Has(ChatLine m,Reaction item){return given.ContainsKey(m.Key)&&given[m.Key].Contains(item);}
+    internal async Task React(ChatLine row,Reaction item,bool add) {
+        if(current==null||!list.Contains(row)||(row.Key==lastKey&&item==lastFace&&(DateTime.UtcNow-press).TotalMilliseconds<420)
+            ||!Begin(add?"正在贴「"+item.Name+"」…":"正在撤下…"))return;
+        press=DateTime.UtcNow;lastKey=row.Key;lastFace=item;
         try{
-            await Task.Run(()=>current.React(row.Key,add));
-            if(add)given.Add(row.Key);else given.Remove(row.Key);
+            await Task.Run(()=>current.React(row.Key,item,add));
+            if(!given.ContainsKey(row.Key))given[row.Key]=new HashSet<Reaction>();
+            if(add)given[row.Key].Add(item);else given[row.Key].Remove(item);
             double y=feed.VerticalOffset;Render();feed.ScrollToVerticalOffset(y);
-            Notice(add?"已给 "+row.Name+" 贴祝。点「撤下」即可取消。":"已取消你在这条消息上的祝。");
+            Notice((current is DemoChat?"模拟体验  ·  ":"")+(add?"已给 "+row.Name+" 贴上「"+item.Name+"」。再点撤下。":"已撤下「"+item.Name+"」。"));
         }catch(Exception err){Notice("没有自动重发。"+err.Message,true);}finally{End();}
     }
-    async void Stamp(ChatLine m,bool add){await React(m,add);}
+    async void Stamp(ChatLine m,Reaction item,bool add){await React(m,item,add);}
     internal void Render(){
         rows.Children.Clear();string q=search.Text.Trim();
         foreach(var m in list){
             if((m.Name+" "+m.Uid+" "+m.Body).IndexOf(q,StringComparison.OrdinalIgnoreCase)<0)continue;
-            bool down=given.Contains(m.Key);
+            var item=face;bool down=Has(m,item);
             var dock=new DockPanel();
             var more=new Button{Content="⋯",Foreground=ColorOf("#61718B"),Background=Brushes.Transparent,Padding=new Thickness(9,3,5,3)};
             var menu=new ContextMenu();
             Action detail=()=>MessageBox.Show(win,m.Body,m.Name+"  ·  "+m.Clock,MessageBoxButton.OK,MessageBoxImage.None);
-            MenuItemFor(menu,"查看完整消息",detail);MenuItemFor(menu,"取消我之前贴的祝",()=>Stamp(m,false));
+            MenuItemFor(menu,"查看完整消息",detail);MenuItemFor(menu,"撤下以前贴的「"+item.Name+"」",()=>Stamp(m,item,false));
             more.ContextMenu=menu;more.Click+=(s,e)=>{menu.PlacementTarget=more;menu.IsOpen=true;};
             DockPanel.SetDock(more,Dock.Right);dock.Children.Add(more);
-            var content=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
-            if(!down)content.Children.Add(new Image{Source=win.Icon,Width=17,Height=17,Margin=new Thickness(0,0,4,0)});
-            content.Children.Add(Label(down?"↶ 撤下":"贴祝",14,"#145AFF",true));
-            var act=new Button{Content=content,VerticalAlignment=VerticalAlignment.Center,MinWidth=85,Background=down?Brushes.White:ColorOf("#EDF4FF")};
-            act.Click+=(s,e)=>Stamp(m,!down);DockPanel.SetDock(act,Dock.Right);dock.Children.Add(act);
+            var act=new Button{Content=IconLabel(item,down?"撤下":"贴上",23,down),VerticalAlignment=VerticalAlignment.Center,
+                MinWidth=85,ToolTip=(down?"撤下":"贴上")+item.Name,Background=down?ColorOf("#FFF0F4"):ColorOf("#EDF4FF")};
+            act.Click+=(s,e)=>Stamp(m,item,!down);DockPanel.SetDock(act,Dock.Right);dock.Children.Add(act);
             var initial=Label(System.Globalization.StringInfo.GetNextTextElement(m.Name+"群"),16,"#CA4265",true);initial.HorizontalAlignment=HorizontalAlignment.Center;
             dock.Children.Add(new Border{Height=43,Width=43,Background=ColorOf("#FFE5ED"),CornerRadius=new CornerRadius(22),Child=initial,Margin=new Thickness(0,0,10,0)});
             var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Background=Brushes.Transparent,Cursor=Cursors.Hand,Margin=new Thickness(0,0,8,0)};
-            text.Children.Add(Label(m.Name+"     "+m.Clock+(down?"    ㊗":""),12,"#526987",true));
+            text.Children.Add(Label(m.Name+"     "+m.Clock,12,"#526987",true));
             var body=Label(m.Body,16,"#101C36");body.Margin=new Thickness(0,5,0,0);text.Children.Add(body);text.MouseLeftButtonUp+=(s,e)=>detail();
+            if(given.ContainsKey(m.Key)&&given[m.Key].Count>0){
+                var chips=new WrapPanel{Margin=new Thickness(0,5,0,0)};
+                foreach(var sticker in Reaction.All.Where(r=>Has(m,r))){
+                    var chip=new Button{Content=Icon(sticker,19),Padding=new Thickness(7,3,7,3),MinHeight=25,
+                        Margin=new Thickness(0,1,4,1),ToolTip="撤下「"+sticker.Name+"」"};
+                    chip.Click+=(s,e)=>Stamp(m,sticker,false);chips.Children.Add(chip);
+                }
+                text.Children.Add(chips);
+            }
             dock.Children.Add(text);
             rows.Children.Add(new Border{Child=dock,Background=down?ColorOf("#ECF3FF"):Brushes.White,CornerRadius=new CornerRadius(13),
                 Padding=new Thickness(10,9,8,9),MinHeight=72,Margin=new Thickness(0,1,2,1),BorderBrush=ColorOf("#EDF2FC"),BorderThickness=new Thickness(0,0,0,1)});
@@ -343,7 +419,7 @@ internal sealed class TieZhu {
         pending=true;Enabled();Notice("正在断开并清理缓存…");
         try {
             if(current!=null)await Task.Run(()=>current.Close());
-            current=null;done=false;account="";Wipe();group.Clear();FillPins();
+            current=null;done=false;account="";Wipe();group.Clear();HideFaces();FillPins();
             Show("Chat",false);Show("Home",true);
             Notice("已断开，本次缓存已清理。");
         } catch(Exception err) {done=true;Notice(err.Message,true);}

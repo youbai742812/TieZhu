@@ -175,7 +175,13 @@ internal sealed class Launcher {
             }
             if(p.ExitCode!=0) {
                 var code=Regex.Match(a.Result+b.Result,@"\bNERONET_[A-Z0-9_]+\b|EADDRINUSE|EPERM|EACCES").Value;
-                throw new IOException((action=="stop"?"本地连接未确认关闭，请点「断开并清缓存」重试。":"启动失败，请确认已登录电脑 QQ 并选对账号。")+code);
+                string detail=a.Result+" "+b.Result;
+                if(action=="stop")throw new IOException("本地连接未确认关闭，请点「断开并清缓存」重试。"+code);
+                if(code=="NERONET_DEPLOYMENT_PATH_OUTSIDE_ROOT"||detail.Contains("installRoot"))
+                    throw new IOException("NeroNet 的安装位置和连接配置不一致。请恢复原组件目录，不要用目录链接。");
+                if(code=="EADDRINUSE")throw new IOException("本机连接端口正被占用，请重新载入。");
+                if(code=="EPERM"||code=="EACCES")throw new IOException("系统拒绝访问连接组件，请检查本机目录的读写权限。");
+                throw new IOException("连接组件启动失败。请先打开电脑 QQ，再点「连接设置」重新查找。"+code);
             }
         }
     }

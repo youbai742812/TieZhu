@@ -41,6 +41,7 @@ internal sealed class TieZhu {
     internal bool pending;
     bool closing,done,end,allowClose;
     string account="",qq="";
+    bool pickedQQ;
     DateTime last=DateTime.UtcNow,lastRefresh=DateTime.MinValue,press=DateTime.MinValue;
     long lastKey;
     Reaction lastFace;
@@ -84,7 +85,8 @@ internal sealed class TieZhu {
         feed=Get<ScrollViewer>("Feed");rows=Get<StackPanel>("Rows");pins=Get<StackPanel>("Pins");
         try{fav=new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(ReadText(pinFile));}catch(Exception){}
         if(fav==null)fav=new Dictionary<string,string>();
-        qq=ReadText(qqFile);
+        qq=QQPath.Detect(ReadText(qqFile));
+        DescribeQQ();
         B("Brand").Click+=(s,e)=>Play();Get<Image>("Pod").MouseLeftButtonDown+=(s,e)=>Play();
         group.TextChanged+=(s,e)=>Show("Example",group.Text=="");
         group.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){e.Handled=true;Go();}};
@@ -105,7 +107,21 @@ internal sealed class TieZhu {
         B("Refresh").Click+=(s,e)=>Reload();
         B("Older").Click+=async(s,e)=>{if(current!=null)await Load(current.Group,true,false);};
         B("Star").Click+=(s,e)=>{if(current!=null)Pin(current.Group,false);};
-        B("Settings").Click+=(s,e)=>{if(!pending&&current==null)Choose(true);};
+        var settings=new ContextMenu();
+        MenuItemFor(settings,"重新自动查找 QQ",()=>{
+            if(pending||current!=null)return;
+            pickedQQ=false;
+            qq=QQPath.Detect("");
+            DescribeQQ();
+            if(qq=="")Notice("没找到 QQ，请先打开电脑版 QQ，或手动指定 QQ.exe。",true);
+            else {SaveQQ();Notice("已找到 "+qq);}
+        });
+        MenuItemFor(settings,"切换 QQ 账号",()=>Choose(true));
+        MenuItemFor(settings,"手动指定 QQ.exe",()=>Choose(false,true));
+        B("Settings").ContextMenu=settings;
+        B("Settings").Click+=(s,e)=>{
+            if(!pending&&current==null){settings.PlacementTarget=B("Settings");settings.IsOpen=true;}
+        };
         B("Disconnect").Click+=async(s,e)=>await Disconnect();
         win.PreviewMouseDown+=(s,e)=>last=DateTime.UtcNow;win.PreviewMouseWheel+=(s,e)=>last=DateTime.UtcNow;
         win.PreviewKeyDown+=(s,e)=>{
@@ -191,20 +207,28 @@ internal sealed class TieZhu {
         actions.Children.Add(ok);panel.Children.Add(actions);
         d.Loaded+=(s,e)=>box.Focus();return d.ShowDialog()==true?box.Text.Trim():null;
     }
-    bool Choose(bool change) {
+    void DescribeQQ(){
+        var control=B("Settings");
+        control.Content=qq==""?"自动查找 QQ / 设置 ▾":pickedQQ?"已指定 QQ · 连接设置 ▾":"已找到 QQ · 连接设置 ▾";
+        control.ToolTip=qq==""?"登录 QQ 后，载入消息时会再次查找":qq;
+    }
+    void SaveQQ(){
+        try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(qqFile,qq,new UTF8Encoding(false));}
+        catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    bool Choose(bool change,bool manual=false) {
         if(factory!=null)return true;
-        string path=qq;
-        if(String.IsNullOrEmpty(path)||!Path.IsPathRooted(path)||!String.Equals(Path.GetFileName(path),"QQ.exe",StringComparison.OrdinalIgnoreCase)){
-            path="";
-            foreach(var p in Process.GetProcessesByName("QQ")){
-                using(p){try{if(p.MainWindowHandle!=IntPtr.Zero)path=p.MainModule.FileName;}catch(Exception){}}
-            }
+        if(!pickedQQ||QQPath.Candidate(qq)==""){
+            pickedQQ=false;qq=QQPath.Detect(qq);DescribeQQ();
         }
-        if(change||String.IsNullOrEmpty(path)){
+        string path=qq;
+        if(manual||String.IsNullOrEmpty(path)){
             var picker=new OpenFileDialog{Title="请选择你安装的电脑版 QQ.exe",Filter="QQ (QQ.exe)|QQ.exe",FileName="QQ.exe"};
             if(!String.IsNullOrEmpty(path))picker.InitialDirectory=Path.GetDirectoryName(path);
             if(picker.ShowDialog(win)!=true)return false;
             path=picker.FileName;
+            qq=path;pickedQQ=true;SaveQQ();DescribeQQ();
+            if(manual)return true;
         }
         if(!String.Equals(Path.GetFileName(path),"QQ.exe",StringComparison.OrdinalIgnoreCase)){
             Notice("请选择安装目录里的 QQ.exe。",true);return false;
@@ -223,9 +247,7 @@ internal sealed class TieZhu {
             if(id==null)return false;
             if(!Regex.IsMatch(id,@"^[1-9][0-9]{4,10}$")){Notice("请填写登录中的数字 QQ 号。",true);return false;}
         }
-        qq=path;account=id;
-        try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(qqFile,path,new UTF8Encoding(false));}
-        catch(IOException){}catch(UnauthorizedAccessException){}
+        qq=path;account=id;SaveQQ();DescribeQQ();
         return true;
     }
     void FillPins() {
@@ -446,3 +468,83 @@ internal sealed class TieZhu {
         }
     }
 }
+
+// Prefer the current session's client, even while the QQ window is hidden in the tray.
+// No disk search: only QQ's processes, registration, previous choice and known locations.
+internal static class QQPath {
+    static bool IsQQ(string path) {
+        return String.Equals(Path.GetFileName(path),"QQ.exe",StringComparison.OrdinalIgnoreCase);
+    }
+    internal static string Candidate(string raw) {
+        if(String.IsNullOrWhiteSpace(raw))return "";
+        try {
+            string path=Environment.ExpandEnvironmentVariables(raw).Trim();
+            if(path.StartsWith("\"")){
+                int end=path.IndexOf('"',1);
+                if(end<1)return "";
+                path=path.Substring(1,end-1);
+            }else path=Regex.Replace(path,@",\s*-?\d+$","").Trim();
+            if(!Regex.IsMatch(path,@"^[A-Za-z]:[\\/]"))return "";
+            path=Path.GetFullPath(path);
+            if(!IsQQ(path)){
+                if(path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))return "";
+                path=Path.Combine(path,"QQ.exe");
+            }
+            return File.Exists(path)?path:"";
+        }catch(ArgumentException){}catch(NotSupportedException){}catch(IOException){}
+        catch(System.Security.SecurityException){}catch(UnauthorizedAccessException){}
+        return "";
+    }
+    internal static string Running(string preferred){
+        string first="",visible="",chosen="";
+        int session;
+        using(var self=Process.GetCurrentProcess())session=self.SessionId;
+        foreach(var proc in Process.GetProcessesByName("QQ")){
+            using(proc)try {
+                if(proc.SessionId!=session)continue;
+                string exe=proc.MainModule.FileName;
+                if(!IsQQ(exe))continue;
+                if(first=="")first=exe;
+                if(proc.MainWindowHandle!=IntPtr.Zero)visible=exe;
+                if(String.Equals(exe,preferred,StringComparison.OrdinalIgnoreCase))chosen=exe;
+            }catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+             catch(NotSupportedException){}catch(UnauthorizedAccessException){}
+        }
+        return chosen!=""?chosen:visible!=""?visible:first;
+    }
+    internal static string Registered(){
+        string win=@"SOFTWARE\Microsoft\Windows\CurrentVersion\";
+        var keys=new []{@"SOFTWARE\Tencent\QQNT",@"SOFTWARE\Tencent\QQ",win+@"App Paths\QQ.exe",win+@"Uninstall\QQ",win+@"Uninstall\QQNT"};
+        foreach(var hive in new[]{RegistryHive.CurrentUser,RegistryHive.LocalMachine})
+        foreach(var view in new[]{RegistryView.Registry64,RegistryView.Registry32}){
+            try{
+                using(var root=RegistryKey.OpenBaseKey(hive,view))
+                    foreach(string key in keys)using(var k=root.OpenSubKey(key)){
+                        if(k==null)continue;
+                        foreach(string field in new[]{"Install","InstallPath","InstallLocation","DisplayIcon","","Path"}){
+                            string found=Candidate(k.GetValue(field) as string);
+                            if(found!="")return found;
+                        }
+                    }
+            }catch(System.Security.SecurityException){}catch(UnauthorizedAccessException){}catch(IOException){}
+        }
+        return "";
+    }
+    internal static string Common(){
+        foreach(var id in new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,Environment.SpecialFolder.LocalApplicationData}){
+            string parent=Environment.GetFolderPath(id);
+            foreach(string part in new[]{@"Tencent\QQ",@"Tencent\QQNT",@"Tencent\QQ\Bin",@"Programs\Tencent\QQ",@"Programs\QQ"}){
+                string found=Candidate(Path.Combine(parent,part));
+                if(found!="")return found;
+            }
+        }
+        return Candidate(@"D:\Softwares\QQ");
+    }
+    internal static string Detect(string last){
+        string path=Running(last);
+        if(path=="")path=Registered();
+        if(path=="")path=Candidate(last);
+        return path!=""?path:Common();
+    }
+}
+

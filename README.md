@@ -1,11 +1,11 @@
-# 贴㊗️ · 安卓 2.1.3 和 Windows 2.1.2
+# 贴㊗️ · 安卓 2.1.4 和 Windows 2.1.2
 
 > 疯狂星期四，V 我 50。  
 > 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
 QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-**[下载安卓 2.1.3 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/TieZhu-2.1.3-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.3)
+**[下载安卓 2.1.4 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu-2.1.4-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.4)
 
 **B 站作者** [一只鸽_Official](https://space.bilibili.com/45031349)（UID 45031349）　·　[观看贴㊗️ 1.0 视频](https://www.bilibili.com/video/BV1mS2yz6ELF/)　·　[观看贴㊗️ 2.0 视频](https://www.bilibili.com/video/BV1pw2iz6ExH/)
 
@@ -15,7 +15,7 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 原来的 18 款仍在「常用」。新增「动物」「Emoji」「QQ 表情」和跨分类搜索。选好后再点消息，选表情本身不会发送任何内容。
 
-- 搜「猪」能看到 🐷 猪脸、🐖 小猪和 QQ 猪头。QQ 只接收编号，群友看到的画风取决于自己的客户端。
+- 想要整只 🐖，在「换表情」搜 `128022` 或粘贴 🐖，选「小猪 · 试贴」。🐷 是猪脸（`128055`），QQ 自带的猪头编号是 `46`。直接粘贴 🐷 只会搜到猪脸。群里能否贴上、看到什么画风，取决于 QQ。
 - 搜名称或编号，比如「猪」「128055」「46」。目录外可以直接粘贴一个单码点 Emoji 试贴，暂不拆分肤色、旗帜或多人组合。整只小猪和自选项会标明「试贴」。
 - 名称与编号取自 QQ 桌面版 9.9.39 的表情目录。目录里也有 QQ 可能不接受的项目，能否回应以真实群消息为准。
 
@@ -26,7 +26,9 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 安卓手机
 
-**安卓 2.1.3 · 一锁屏就中断？** 在贴祝首页或连接页点「后台省电」，先检查 Termux 的电池设置。iQOO 和 vivo 可以搜「后台耗电管理」，小米和 Redmi 可以找「省电策略」。应用只提供入口，不会替你改设置。若进度显示「已切回 Ubuntu 原软件源」，说明正在换源重试。
+**安卓 2.1.4 · GitHub 能打开，NeroNet 还是下不完？** 保留 Termux，覆盖安装新版贴祝，点「重试连接」续传。若反复中断，点「浏览器下载 NeroNet」，把未解压的原包分享给 Termux，保留原文件名，点 **OPEN DIRECTORY**。回到贴祝重试即可。[详细步骤](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md#neronet-下载或解压失败)
+
+**一锁屏就中断？** 在贴祝首页或连接页点「后台省电」，先检查 Termux 的电池设置。iQOO 和 vivo 可以搜「后台耗电管理」，小米和 Redmi 可以找「省电策略」。应用只提供入口，不会替你改设置。若进度显示「已切回 Ubuntu 原软件源」，说明正在换源重试。
 
 **旧版提示「腾讯 Linux QQ 安装失败」、卡在 PRoot 或下载 Ubuntu 组件？** 如果旧任务还在跑，先点「停止并返回」。等它结束后，用上方 APK 覆盖安装贴祝，再打开一次 Termux。回到贴祝往下滑，点「重试连接」。已授权的不用重贴命令，保留原来的 Termux 和数据。
 
@@ -41,7 +43,7 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 安卓连接功能仍在试用阶段。尚未用实体手机走完扫码和群回应流程。保持 Termux 在后台运行，登录 Linux QQ 可能让同账号的电脑 QQ 下线。两个版本可以各自独立运行。
 
-[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
+[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
 
 ## Windows 10 / 11 x64
 
@@ -85,6 +87,6 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。表情目录在 `catalog.tsv`，不需要 Python。
 
-安卓 2.1.3 的源码和[编译方法](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.3 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/TieZhu-2.1.3-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
+安卓 2.1.4 的源码和[编译方法](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.4 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu-2.1.4-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
 
 Windows 优先用 QQ 本地资源展示更多表情，找不到图片时用系统字体或名称。内置常用表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。

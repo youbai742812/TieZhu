@@ -91,6 +91,13 @@ start_tiezhu() {
     cancel
     say boot
     local binds=()
+    if [[ $step == qq ]]; then
+        # Only bind the exact file the user chose to save into Termux on retry.
+        local shared="$HOME/downloads/@@NERO_NAME@@.tar.gz"
+        if [[ -f "$shared" && ! -L "$shared" ]]; then
+            binds+=(--bind "$shared:/opt/tiezhu-nero-import.tar.gz")
+        fi
+    fi
     if [[ $window == 1 ]]; then
         open_display
         binds+=(--bind "$TMPDIR/.X11-unix:/tmp/.X11-unix")

@@ -92,9 +92,10 @@ ubuntu_packages() {
     install_packages "$stage" "$@" || return $?
     printf '%s\n' original > "$box/apt-route"
 }
-get() { wget -q --https-only --timeout=35 --tries=3 -O "$1" "$2"; }
+# End of Ubuntu package helpers
+@@NERO@@
 step=$(cat "$box/state")
-pkg=NeroNet-2.3.3-linux-arm64-with-node
+pkg=@@NERO_NAME@@
 if [[ $step == ubuntu ]]; then
     say libs
     ubuntu_packages libs ca-certificates wget libasound2t64 xvfb fonts-wqy-microhei xdotool imagemagick zbar-tools qrencode xauth x11-utils libnss3 libgbm1 libgtk-3-0t64 libxss1 libxtst6 libdrm2 libnotify4 libsecret-1-0 procps dbus-x11
@@ -113,13 +114,7 @@ if [[ $step == libs ]]; then
 fi
 cancel
 if [[ $step == qq ]]; then
-    say nero
-    get nero.tar.gz "https://github.com/RinkaSK/NeroNet/releases/download/v2.3.3/$pkg.tar.gz" ||
-        wget -q --https-only --timeout=35 --tries=2 --header='Accept: application/octet-stream' -O nero.tar.gz 'https://api.github.com/repos/RinkaSK/NeroNet/releases/assets/919287006'
-    cancel
-    tar -xzf nero.tar.gz
-    save ready
-    rm -f nero.tar.gz
+    nero_install
 fi
 cancel
 say config

@@ -150,7 +150,7 @@ public final class MainActivity extends Page {
         showing=state;installed=Bridge.installed(this);wasAllowed=Bridge.allowed(this);
         hasX11=Bridge.installed(this,Bridge.X11);needs="";installButton=null;
         boolean arm=Bridge.arm();
-        LinearLayout l=base("今天，祝谁？","2.1.1  ·  表情搜索  ·  免 Root");
+        LinearLayout l=base("今天，祝谁？","2.1.2  ·  表情搜索  ·  免 Root");
         if(state.startsWith("failed-")){
             TextView warning=add(l,txt(Bridge.label(state),14,ROSE,true),14);
             warning.setBackground(round(PINK,14));pad(warning,14,13);
@@ -339,6 +339,10 @@ public final class MainActivity extends Page {
             explain.setText(state.equals("window")?(probeError.isEmpty()?
                 "① 点 QQ 底部的「账密登录」。用右下角 KEYBOARD 调出键盘，切到英文再输入密码。\n② 又出现二维码？看底部，点「短信码验证」并按提示操作。若只提供扫码，仍需另一台设备。\n③ 登录成功后从最近任务切回贴祝。":probeError):
                 state.equals("termux")&&!p.getBoolean("mirrorRun",false)?"这次任务由旧版启动。若一直没动，点「停止并返回」，等旧任务结束后重新连接即可使用清华源。":
+                state.equals("libs-install")?"下载完成，正在解包和配置组件。第一次可能要几分钟，保持 Termux 运行就行。":
+                state.equals("qq-download")?"Ubuntu 组件已装好。正在从腾讯下载 QQ，网络中断后可以点「重试连接」续传。":
+                state.equals("qq-install")?"正在安装手机里已下载的 QQ，请保持 Termux 运行。装好后会继续准备 NeroNet。":
+                state.startsWith("qq-")?"QQ 安装包已下载。正在补齐运行它需要的组件，不用重新设置 Termux。":
                 state.contains("-bfsu")||state.contains("-ustc")||state.contains("-original")?"上一个源没能完成下载，已自动换源。请保持 Termux 运行，不用重新设置。":
                 state.contains("-tuna")||state.endsWith("-download")?"本次安装优先用清华源，连不上自动换源。请保持 Termux 运行。":
                 state.equals("proot-install")||state.equals("x11-install")?"下载完成。正在安装组件，会保留你原来的配置，不需要在 Termux 里按键。":

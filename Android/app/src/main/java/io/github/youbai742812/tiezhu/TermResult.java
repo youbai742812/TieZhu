@@ -37,7 +37,7 @@ public final class TermResult extends BroadcastReceiver {
         if(stage.startsWith("failed-")){change(c,stage,null);return;}
         if(result.getInt("exitCode",0)!=0){change(c,"failed-termux",null);return;}
         if(old.equals("stopping") && !path.get(1).equals("launch"))return;
-        if(stage.matches("termux|ubuntu|ubuntu-repair|boot|libs|qq|nero|x11|config|start|window|login|online|stopping|(proot|x11)-(tuna|bfsu|ustc|original)(-download)?|(proot|x11)-(download|install)|base-(tuna|bfsu|original|install)|(libs|qq)-(tuna|ustc|original|install)|qq-download"))
+        if(stage.matches("termux|ubuntu|ubuntu-repair|boot|libs|qq|nero(-download|-resume|-api|-import|-extract)?|x11|config|start|window|login|online|stopping|(proot|x11)-(tuna|bfsu|ustc|original)(-download)?|(proot|x11)-(download|install)|base-(tuna|bfsu|original|install)|(libs|qq)-(tuna|ustc|original|install)|qq-download"))
             change(c,stage,stage.equals("login")&&info.length>1?info[1].trim():null);
         else if(path.get(1).equals("launch"))change(c,"failed-termux",null);
     }

@@ -160,10 +160,12 @@ public final class MainActivity extends Page {
         showing=state;installed=Bridge.installed(this);wasAllowed=Bridge.allowed(this);
         hasX11=Bridge.installed(this,Bridge.X11);needs="";installButton=null;
         boolean arm=Bridge.arm();
-        LinearLayout l=base("今天，祝谁？","2.1.3  ·  表情搜索  ·  免 Root");
+        LinearLayout l=base("今天，祝谁？","2.1.4  ·  表情搜索  ·  免 Root");
         if(state.startsWith("failed-")){
             TextView warning=add(l,txt(Bridge.label(state),14,ROSE,true),14);
             warning.setBackground(round(PINK,14));pad(warning,14,13);
+            if(state.startsWith("failed-nero") && !state.equals("failed-nero-space") && !state.equals("failed-nero-extract"))
+                neroHelp(l);
             if(installed && (state.equals("failed-lost") || state.equals("failed-termux") ||
                     state.equals("failed-login") || state.endsWith("-install") || state.equals("failed-ubuntu-interrupted")))
                 add(l,minor("切到后台就中断？查看省电设置",background::show),9);
@@ -215,6 +217,15 @@ public final class MainActivity extends Page {
         add(l,btn("先用模拟群聊试试",SKY,BLUE,this::demo),14);
         TextView foot=add(l,txt("预览版    ·    不改手机 QQ    ·    不发聊天文字",12,MUTED,false),18);
         foot.setGravity(Gravity.CENTER);
+    }
+    void neroHelp(LinearLayout page){
+        LinearLayout c=add(page,card(),13);
+        add(c,title("用浏览器下载也可以"),0);
+        add(c,hint("能打开 GitHub 首页，附件也可能下不动。先试下方的「重试连接」。多次中断再用这个办法。"),8);
+        add(c,minor("浏览器下载 NeroNet",()->browse(Bridge.NERO_URL)),11);
+        add(c,hint("不用解压。把原包分享给 Termux，文件名用下面这一行。点 OPEN DIRECTORY（打开目录）保存，弹窗关闭后回贴祝点「重试连接」。"),11);
+        TextView name=add(c,txt(Bridge.NERO_NAME+".tar.gz",13,BLUE,true),8);
+        name.setTextIsSelectable(true);
     }
     void demo(){draft=input();account=null;showing="demo";showChats(true,false);}
     boolean windowMode(){return p.getBoolean("windowMode",!p.getBoolean("worked",false));}
@@ -366,6 +377,10 @@ public final class MainActivity extends Page {
                 state.equals("libs-install")?"下载完成，正在解包和配置组件。第一次可能要几分钟，保持 Termux 运行就行。":
                 state.equals("qq-download")?"Ubuntu 组件已装好。正在从腾讯下载 QQ，网络中断后可以点「重试连接」续传。":
                 state.equals("qq-install")?"正在安装手机里已下载的 QQ，请保持 Termux 运行。装好后会继续准备 NeroNet。":
+                state.equals("nero-extract")?"下载完成，正在手机里解压。请保持 Termux 运行。":
+                state.equals("nero-import")?"正在核对你保存到 Termux 的原包。无法使用时会自动尝试在线下载。":
+                state.equals("nero-api")?"第一个入口没下完，正在从中断处继续。若仍失败，可用浏览器下载。":
+                state.equals("nero")||state.startsWith("nero-")?"QQ 已装好。附件由 GitHub 的下载服务器提供。中断后点「重试连接」可续传，已装好的 QQ 会保留。":
                 state.equals("libs-original")?"前面的源没下完，正在用 Ubuntu 原软件源重试。若一直没动，可等任务停止后换网络再连。":
                 state.startsWith("qq-")?"QQ 安装包已下载。正在补齐运行它需要的组件，不用重新设置 Termux。":
                 state.contains("-bfsu")||state.contains("-ustc")||state.contains("-original")?"上一个源没能完成下载，已自动换源。请保持 Termux 运行，不用重新设置。":

@@ -15,6 +15,8 @@ final class Bridge {
     static final String TERM="com.termux", X11="com.termux.x11", PERM=TERM+".permission.RUN_COMMAND";
     static final String X11_PAGE="https://github.com/termux/termux-x11/releases/tag/nightly";
     static final String X11_APK="https://github.com/termux/termux-x11/releases/download/nightly/termux-x11-default-release.apk";
+    static final String NERO_NAME="NeroNet-2.3.3-linux-arm64-with-node";
+    static final String NERO_URL="https://github.com/RinkaSK/NeroNet/releases/download/v2.3.3/"+NERO_NAME+".tar.gz";
     static final String SETUP="mkdir -p ~/.termux && printf '\\nallow-external-apps=true\\n' >> ~/.termux/termux.properties && termux-reload-settings && echo '贴祝可以启动了，返回贴祝即可'";
     static final String DOWNLOAD="https://f-droid.org/repo/com.termux_1002.apk";
     static final String STORE="https://f-droid.org/packages/com.termux/";
@@ -64,9 +66,11 @@ final class Bridge {
         int port=p.getInt("port",20000+random.nextInt(29000));
         if(!tag.matches("tz[a-f0-9]{12}"))throw new IllegalStateException();
         new OneBot(user,port,key);
-        String guest=asset(a,"guest.sh").replace("@@CONFIG@@",asset(a,"configure.js"));
+        String guest=asset(a,"guest.sh").replace("@@CONFIG@@",asset(a,"configure.js"))
+            .replace("@@NERO@@",asset(a,"nero.sh"));
         String script="instance="+tag+"\naccount="+user+"\nport="+port+"\nsecret="+key+"\nwindow="+(window?"1":"0")+"\n"+
-            asset(a,"host.sh").replace("@@MIRROR@@",asset(a,"mirror.sh")).replace("@@GUEST@@",guest);
+            asset(a,"host.sh").replace("@@MIRROR@@",asset(a,"mirror.sh")).replace("@@GUEST@@",guest)
+                .replace("@@NERO_NAME@@",NERO_NAME);
         SharedPreferences.Editor edit=p.edit();
         if(!user.equals(p.getString("account",""))){
             edit.remove("group").remove("groupName");
@@ -148,7 +152,11 @@ final class Bridge {
             case "qq-ustc":return "中科大源 · 准备 QQ 依赖";
             case "qq-original":return "Ubuntu 原软件源 · 准备 QQ 依赖";
             case "qq-install":return "正在安装 Linux QQ";
-            case "nero":return "正在下载 NeroNet 和 Node.js";
+            case "nero":case "nero-download":return "正在下载 NeroNet";
+            case "nero-resume":return "正在恢复上次的 NeroNet 下载";
+            case "nero-api":return "换用 GitHub 的备用入口";
+            case "nero-import":return "正在读取分享给 Termux 的包";
+            case "nero-extract":return "正在解压 NeroNet";
             case "x11":return "正在准备手机登录窗口";
             case "window":return "在这部手机上登录 QQ";
             case "config":return "正在配置本机连接";
@@ -189,7 +197,15 @@ final class Bridge {
             case "failed-ubuntu-space":return "安装时手机内部空间不足。腾出空间后点「重试连接」";
             case "failed-ubuntu-lock":return "Ubuntu 正在运行另一个安装任务。等它结束后再点「重试连接」";
             case "failed-ubuntu-interrupted":return "Ubuntu 上次安装中断。点「重试连接」继续配置";
-            case "failed-nero":return "NeroNet 下载或解压失败，请确认手机能访问 GitHub";
+            case "failed-nero":return "上次 NeroNet 没装完。QQ 已安装，点「重试连接」继续。";
+            case "failed-nero-download":case "failed-nero-api":case "failed-nero-resume":
+                return "NeroNet 下载中断。点「重试连接」续传，或用下面的浏览器下载。";
+            case "failed-nero-space":return "手机内部空间不足。腾出空间后重试，保留 Termux 和已下载的包。";
+            case "failed-nero-tls":return "下载站的安全连接没能建立。检查手机时间或切换网络，也可用浏览器下载。";
+            case "failed-nero-damaged":return "NeroNet 压缩包损坏，已丢弃这份缓存。点「重试连接」重新下载。";
+            case "failed-nero-import":case "failed-nero-import-bad":
+                return "没能使用分享的文件。请从下方重新下载原包，保留原名再分享给 Termux。";
+            case "failed-nero-extract":return "NeroNet 已下载，解压没完成。保留 Termux，点「重试连接」再解压。";
             case "failed-config":return "本机服务配置失败，请重试";
             case "failed-x11":return "登录窗口启动失败。先打开一次 Termux:X11，回到贴祝重试。首次需要访问 Termux 软件源";
             case "failed-xbusy":return "Termux:X11 正在被使用，请先结束原来的桌面会话再重试";

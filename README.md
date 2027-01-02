@@ -1,11 +1,11 @@
-# 贴㊗️ · 安卓 2.1.2 和 Windows 2.1.2
+# 贴㊗️ · 安卓 2.1.3 和 Windows 2.1.2
 
 > 疯狂星期四，V 我 50。  
 > 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
 QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-**[下载安卓 2.1.2 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.2)
+**[下载安卓 2.1.3 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/TieZhu-2.1.3-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.3)
 
 **B 站作者** [一只鸽_Official](https://space.bilibili.com/45031349)（UID 45031349）　·　[观看贴㊗️ 1.0 视频](https://www.bilibili.com/video/BV1mS2yz6ELF/)　·　[观看贴㊗️ 2.0 视频](https://www.bilibili.com/video/BV1pw2iz6ExH/)
 
@@ -26,6 +26,8 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 安卓手机
 
+**安卓 2.1.3 · 一锁屏就中断？** 在贴祝首页或连接页点「后台省电」，先检查 Termux 的电池设置。iQOO 和 vivo 可以搜「后台耗电管理」，小米和 Redmi 可以找「省电策略」。应用只提供入口，不会替你改设置。若进度显示「已切回 Ubuntu 原软件源」，说明正在换源重试。
+
 **旧版提示「腾讯 Linux QQ 安装失败」、卡在 PRoot 或下载 Ubuntu 组件？** 如果旧任务还在跑，先点「停止并返回」。等它结束后，用上方 APK 覆盖安装贴祝，再打开一次 Termux。回到贴祝往下滑，点「重试连接」。已授权的不用重贴命令，保留原来的 Termux 和数据。
 
 2.1.2 修复了 Ubuntu 安装器找不到本地 Linux QQ 安装包路径的问题。现在能分别看到下载 QQ、准备依赖和安装 QQ 的进度。无需卸载 Termux、开 SSH 或手动安装 QQ。
@@ -39,7 +41,7 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 安卓连接功能仍在试用阶段。尚未用实体手机走完扫码和群回应流程。保持 Termux 在后台运行，登录 Linux QQ 可能让同账号的电脑 QQ 下线。两个版本可以各自独立运行。
 
-[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
+[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
 
 ## Windows 10 / 11 x64
 
@@ -83,6 +85,6 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。表情目录在 `catalog.tsv`，不需要 Python。
 
-安卓 2.1.2 的源码和[编译方法](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.2 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
+安卓 2.1.3 的源码和[编译方法](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.3 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.3/TieZhu-2.1.3-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
 
 Windows 优先用 QQ 本地资源展示更多表情，找不到图片时用系统字体或名称。内置常用表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。

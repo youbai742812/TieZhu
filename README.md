@@ -1,33 +1,41 @@
-# 贴㊗️ 2.0 · Windows 和安卓双端
+# 贴㊗️ · 安卓 2.1.1 和 Windows 2.1
 
 > 疯狂星期四，V 我 50。  
 > 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
 QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-[**下载 Windows 版**](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu.exe)　·　[**下载安卓 APK**](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu-2.0-Android.apk)　·　[双端源码](https://github.com/youbai742812/TieZhu/releases/download/v2.0/TieZhu-2.0-source.zip)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.0)
+**[下载安卓 2.1.1 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/TieZhu-2.1.1-Android.apk)　·　[下载 Windows 2.1 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1/TieZhu.exe)**　·　[安卓安装说明](Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.1)
 
 ![贴祝的小猪](祝宝/jump2.png)
 
 ## 挑一个，贴到原消息下面
 
-㊗️ 🍬 🐎 🐔 🐸 🐶　👻 💩 💣 💉 🔫 🚬　👎 🙏 👆 👀 👢 🏪
+原来的 18 款仍在「常用」。新增「动物」「Emoji」「QQ 表情」和跨分类搜索。选好后再点消息，选表情本身不会发送任何内容。
+
+- 搜「猪」能看到 🐷 猪脸、🐖 小猪和 QQ 猪头。QQ 只接收编号，群友看到的画风取决于自己的客户端。
+- 搜名称或编号，比如「猪」「128055」「46」。目录外可以直接粘贴一个单码点 Emoji 试贴，暂不拆分肤色、旗帜或多人组合。整只小猪和自选项会标明「试贴」。
+- 名称与编号取自 QQ 桌面版 9.9.39 的表情目录。目录里也有 QQ 可能不接受的项目，能否回应以真实群消息为准。
 
 - 两端都能先用模拟群聊试贴，不会连接 QQ。真实连接需要首次联网下载组件，以后会复用。
 - 进群后点「换表情」。默认是 ㊗️，选好后点消息右侧才会贴。换一个可以在同一条消息下接着贴。
 - 再点一次可撤下同款。电脑上还能点消息下方的小图标逐个撤下。两端各自记住上次选择，模拟体验不改变真实设置。
-- 18 款均通过本地模拟接口的添加和撤下测试。不同 QQ 版本和群的支持情况可能有差异，实际结果以原消息为准。超时后请先查看原群，避免重复操作。
+- 目录里的表情已用本地模拟接口测试贴上和撤下。不同 QQ 版本和群的支持情况可能有差异，实际结果以原消息为准。超时后请先查看原群，避免重复操作。
 
 ## 安卓手机
 
+**已经卡在「正在准备 PRoot」或「Termux 安装组件失败」？** 如果旧任务还在跑，先点「停止并返回」。等它结束后，用上方 APK 覆盖安装贴祝，再打开一次 Termux。回到贴祝往下滑，点「重试连接」。已授权的不用重贴命令，保留原来的 Termux 和数据。
+
+2.1.1 升级 OpenSSL 时自动保留原配置，避免后台安装等人按回车。PRoot 和 X11 命令优先用清华源，失败后依次尝试北外、中科大和原软件源。仅对本次安装生效。下载超时、其他任务占用、空间不足会分别提示。
+
 1. Android 8 以上的 ARM64 手机直接装 APK，免 Root，不需要电脑。先打开贴祝，点「直接安装 Termux」，已有 Termux 会跳过。
 2. 点「复制设置并打开 Termux」，等出现 `$` 后粘贴、回车，回贴祝授权。此设置会允许已获授权的应用在 Termux 执行命令，权限只给信任的应用。
-3. 填自己的 QQ 号，点「准备并登录」。首次联网下载 Ubuntu、Linux QQ 和 NeroNet，建议连 Wi-Fi。按提示扫码登录，再选择群聊。
+3. 填自己的 QQ 号，点「准备并登录」。首次联网下载 Ubuntu、Linux QQ 和 NeroNet，建议连 Wi-Fi。可选扫码登录或账密登录。只有一部手机就选账密登录，安装 Termux:X11 后在 QQ 自己的窗口中输入密码。若要验证新设备，看页面底部是否有「短信码验证」。
 4. 「菜单 → 开启悬浮祝宝」可从 QQ 上方打开小窗。重开后选中原表情，长按消息右侧按钮可以撤下以前的同款。
 
 安卓连接功能仍在试用阶段。尚未用实体手机走完扫码和群回应流程。保持 Termux 在后台运行，登录 Linux QQ 可能让同账号的电脑 QQ 下线。两个版本可以各自独立运行。
 
-[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.0/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
+[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
 
 ## Windows 10 / 11 x64
 
@@ -65,10 +73,10 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 自己编译
 
-在 Windows 10 / 11 x64 上下载并解压源码，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
+请先下载 [Windows 2.1 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1/TieZhu-2.1-source.zip)。仓库根目录的 Windows 代码仍为较早版本。在 Windows 10 / 11 x64 上解压源码包，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
 
-入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。仓库里保留的早期 Python 代码不参与 EXE 的构建和运行。
+入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。表情目录在 `catalog.tsv`，不需要 Python。
 
-双端源码包中，Windows 源码在根目录，安卓源码在 `Android/`，编译方法见其中的 README。APK 和 EXE 都不捆绑运行环境。
+安卓 2.1.1 的源码和[编译方法](Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.1 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/TieZhu-2.1.1-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
 
-Windows 表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。
+Windows 优先用 QQ 本地资源展示更多表情，找不到图片时用系统字体或名称。内置常用表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。

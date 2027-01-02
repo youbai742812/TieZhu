@@ -25,6 +25,9 @@ public final class TermResult extends BroadcastReceiver {
         String output=result.getString("stdout","").trim();
         String[] info=output.split("\n",2);
         String stage=info[0].trim();
+        MainActivity active=screen.get();
+        if(active!=null && path.get(1).equals("poll") && !stage.isEmpty())
+            active.heartbeat.contact(android.os.SystemClock.elapsedRealtime());
         if(stage.equals("busy"))return;
         if(stage.equals("absent") || stage.equals("stopped")){
             if(old.equals("launch") && path.get(1).equals("poll") &&

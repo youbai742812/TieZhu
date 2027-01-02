@@ -19,6 +19,9 @@ public final class MainActivity extends Page {
     String showing="", draft="",probeError="";
     EditText account;
     TextView stageLabel,explain;
+    TextView waitHint;
+    final PowerHints heartbeat=new PowerHints();
+    final BackgroundGuide background=new BackgroundGuide(this);
     TextView downloadNote,installButton;
     ProgressBar downloadSpinner;
     AlertDialog qrDialog;
@@ -36,9 +39,7 @@ public final class MainActivity extends Page {
                 Bridge.status(MainActivity.this,false);
             }
             if((s.equals("login")||s.equals("window")||s.equals("online")||s.equals("start")) && !checking)probe();
-            if(s.equals("launch") && now-p.getLong("start",0)>24000) {
-                explain.setText("Termux 没有应答。请检查它是否完成初始化，并允许它在后台运行。");
-            }
+            updateWaitHint(s);
             main.postDelayed(this,s.equals("login") || s.equals("window") || s.equals("online")?3000:5500);
         }
     };
@@ -55,6 +56,7 @@ public final class MainActivity extends Page {
     String input(){return account==null?draft:account.getText().toString().trim();}
     @Override protected void onResume(){
         super.onResume();
+        background.refresh();
         TermResult.screen=new WeakReference<>(this);
         if(grantFloat) {
             grantFloat=false;
@@ -80,6 +82,9 @@ public final class MainActivity extends Page {
                 installerUpdate();
             }
         }else if(chats==null){
+            // No polling is done while a system settings screen is in front.
+            heartbeat.resume(state,SystemClock.elapsedRealtime());
+            lastStatus=0;
             onStage(state,null);
             main.removeCallbacks(tick);main.post(tick);
         }else{
@@ -91,6 +96,10 @@ public final class MainActivity extends Page {
         main.removeCallbacks(tick);
         if(TermResult.screen.get()==this)TermResult.screen.clear();
         super.onPause();
+    }
+    @Override protected void onDestroy(){
+        background.dismiss();
+        super.onDestroy();
     }
     void probe(){
         checking=true;
@@ -131,6 +140,7 @@ public final class MainActivity extends Page {
         root(sc,false);
         LinearLayout top=add(l,box(true),0);
         flex(top,txt("贴祝",19,BLUE,true));
+        side(top,btn("后台省电",SKY,BLUE,background::show));
         side(top,btn("使用说明",BG,MUTED,this::help));
         LinearLayout hero=add(l,box(true),10);pad(hero,17,14);
         gradient(hero,0xffe4f3ff,0xffd9e3ff,26);
@@ -150,10 +160,13 @@ public final class MainActivity extends Page {
         showing=state;installed=Bridge.installed(this);wasAllowed=Bridge.allowed(this);
         hasX11=Bridge.installed(this,Bridge.X11);needs="";installButton=null;
         boolean arm=Bridge.arm();
-        LinearLayout l=base("今天，祝谁？","2.1.2  ·  表情搜索  ·  免 Root");
+        LinearLayout l=base("今天，祝谁？","2.1.3  ·  表情搜索  ·  免 Root");
         if(state.startsWith("failed-")){
             TextView warning=add(l,txt(Bridge.label(state),14,ROSE,true),14);
             warning.setBackground(round(PINK,14));pad(warning,14,13);
+            if(installed && (state.equals("failed-lost") || state.equals("failed-termux") ||
+                    state.equals("failed-login") || state.endsWith("-install") || state.equals("failed-ubuntu-interrupted")))
+                add(l,minor("切到后台就中断？查看省电设置",background::show),9);
         }
         LinearLayout c=add(l,card(),16);
         if(!arm){
@@ -177,6 +190,7 @@ public final class MainActivity extends Page {
                 c=add(l,card(),14);
             }
             add(c,title(worked?"欢迎回来":"登录你的 QQ"),0);
+            if(!worked) add(c,hint("首次安装请保持 Termux 运行。锁屏后就停的话，点右上角「后台省电」。"),8);
             account=add(c,field("自己的 QQ 号",true),12);account.setText(draft);
             account.setOnEditorActionListener((v,k,e)->{if(needs.isEmpty())launch();else hideKeys();return true;});
             boolean window=windowMode();
@@ -300,11 +314,17 @@ public final class MainActivity extends Page {
             +"\n\nQQ 要验证新设备时，先看页面底部有没有「短信码验证」。点它，按提示验证，再从最近任务切回贴祝。若 QQ 只给扫码选项，则需要另一台设备。"
             +"\n\n选群后点「换表情」，搜名称、编号或单个 Emoji。比如搜「猪」能找到猪脸、QQ 猪头和试贴小猪。能否贴上由 QQ 决定。点消息右边才会贴，再点撤下。长按可撤下以前贴的同款。"
             +"\n\n需要悬浮入口就点右上角菜单，开启祝宝。它不会读屏。"
-            +"\n\n这是非官方实验功能。连接期间请保持 Termux 运行，若频繁掉线请检查手机的后台限制。")
+            +"\n\n这是非官方实验功能。连接时别划掉 Termux。若锁屏后就断开，在贴祝首页或连接页点「后台省电」，先检查 Termux 的后台权限。")
             .setPositiveButton("知道了",null)
             .setNeutralButton("查看上游说明",(d,w)->browse("https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md")).show();
     }
 
+    void updateWaitHint(String state){
+        if(waitHint==null || !showing.equals("running"))return;
+        String text=heartbeat.hint(state,SystemClock.elapsedRealtime());
+        waitHint.setText(text);
+        waitHint.setVisibility(text.isEmpty()?View.GONE:View.VISIBLE);
+    }
     void onStage(String state,String qr){
         if(!live() || (chats!=null && chats.demo))return;
         if(!Bridge.active(state)){setup(state);return;}
@@ -317,6 +337,9 @@ public final class MainActivity extends Page {
             progress=put(row,new ProgressBar(this,null,android.R.attr.progressBarStyleSmall),dp(24),dp(24),0,0);
             gap(row,12);stageLabel=flex(row,title(""));
             explain=add(c,hint(""),11);
+            waitHint=add(c,txt("",14,BLUE,true),10);
+            waitHint.setBackground(round(SKY,14));pad(waitHint,12,11);
+            waitHint.setOnClickListener(v->background.show());
             windowButton=add(c,action("打开 QQ 登录窗口",this::openWindow),13);
             windowButton.setVisibility(View.GONE);
             code=new ImageView(this);code.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -326,6 +349,7 @@ public final class MainActivity extends Page {
             add(l,btn("停止并返回",SLATE,MUTED,this::stop),14);
         }
         stageLabel.setText(Bridge.label(state));
+        updateWaitHint(state);
         windowButton.setVisibility(state.equals("window")?View.VISIBLE:View.GONE);
         if(state.equals("login")){
             explain.setText("用另一部手机的 QQ 扫一扫，核对账号再确认。只有这一部手机，点「停止并返回」选「账密登录」。请勿分享登录码。");
@@ -342,6 +366,7 @@ public final class MainActivity extends Page {
                 state.equals("libs-install")?"下载完成，正在解包和配置组件。第一次可能要几分钟，保持 Termux 运行就行。":
                 state.equals("qq-download")?"Ubuntu 组件已装好。正在从腾讯下载 QQ，网络中断后可以点「重试连接」续传。":
                 state.equals("qq-install")?"正在安装手机里已下载的 QQ，请保持 Termux 运行。装好后会继续准备 NeroNet。":
+                state.equals("libs-original")?"前面的源没下完，正在用 Ubuntu 原软件源重试。若一直没动，可等任务停止后换网络再连。":
                 state.startsWith("qq-")?"QQ 安装包已下载。正在补齐运行它需要的组件，不用重新设置 Termux。":
                 state.contains("-bfsu")||state.contains("-ustc")||state.contains("-original")?"上一个源没能完成下载，已自动换源。请保持 Termux 运行，不用重新设置。":
                 state.contains("-tuna")||state.endsWith("-download")?"本次安装优先用清华源，连不上自动换源。请保持 Termux 运行。":
@@ -392,7 +417,8 @@ public final class MainActivity extends Page {
         if(chats!=null && chats.demo){setup(Bridge.phase(this));return;}
         boolean floating=PigService.started();
         new AlertDialog.Builder(this).setTitle("QQ  "+p.getString("account",""))
-            .setItems(new String[]{floating?"关闭悬浮祝宝":"开启悬浮祝宝","使用说明","停止手机服务"},(d,which)->{
+            .setItems(new String[]{floating?"关闭悬浮祝宝":"开启悬浮祝宝","使用说明","停止手机服务","后台省电"},(d,which)->{
+                if(which==3){background.show();return;}
                 if(which==2){stop();return;}
                 if(which==1){help();return;}
                 if(floating)stopService(new Intent(this,PigService.class));

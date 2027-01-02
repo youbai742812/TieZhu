@@ -89,7 +89,7 @@ final class Bridge {
             "stage=$(cat phase); echo \"$stage\"; if [[ $stage = login ]]; then cat qr 2>/dev/null || :; fi\n")+
             "else\ncase $(cat phase 2>/dev/null) in failed-*) cat phase;; stopped) echo stopped;; *) echo absent;; esac\nfi\n";
         try {send(c,stop?"stop":"poll",cmd);}
-        catch(Exception e){TermResult.change(c,"failed-permission",null);}
+        catch(Exception e){TermResult.change(c,allowed(c)?"failed-termux":"failed-permission",null);}
     }
     static void acknowledgeWindow(Context c) {
         if(!prefs(c).getBoolean("runningWindow",false))return;
@@ -158,7 +158,7 @@ final class Bridge {
             case "stopping":return "正在停止，当前安装步骤结束后退出";
             case "stopped":return "已停止";
             case "failed-permission":return "Termux 没有放行，请完成上面的设置和授权";
-            case "failed-lost":return "Termux 没有在运行。请打开它再试一次";
+            case "failed-lost":return "Termux 里的任务已结束。先打开一次 Termux，再回贴祝重试";
             case "failed-termux":return "Termux 启动失败。先打开 Termux，完成一次初始化";
             case "failed-pkg-space":return "Termux 报告存储空间不足。腾出手机内部空间，再点「重试连接」";
             case "failed-pkg-lock":return "另一个安装任务正在使用 Termux。等它结束，再点「重试连接」";

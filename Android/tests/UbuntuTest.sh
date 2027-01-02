@@ -6,7 +6,7 @@ box=$(mktemp -d "${TMPDIR:-/tmp}/tzubuntu.XXXXXXXX")
 trap 'rm -f "$box"/{install.log,fetch.log,apt-route,ubuntu-tuna.list}; rmdir "$box"' EXIT
 cancel() { :; }
 say() { echo "stage $1"; }
-source <(sed -n '/^mirror_args=()/,/^get()/p' "$(dirname "$0")/../app/src/main/assets/guest.sh")
+source <(sed -n '/^mirror_args=()/,/^# End of Ubuntu package helpers/p' "$(dirname "$0")/../app/src/main/assets/guest.sh")
 
 apt() {
     local args=" $* "

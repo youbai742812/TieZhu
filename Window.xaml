@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="贴祝 2.0" WindowStartupLocation="CenterScreen" Width="1010" Height="730" MinWidth="788" MinHeight="574" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#101C36" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="贴祝 2.1.2" WindowStartupLocation="CenterScreen" Width="1010" Height="730" MinWidth="788" MinHeight="574" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#101C36" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
   <Window.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".78,1"><GradientStop Color="#F9FBFF" Offset="0"/><GradientStop Color="#E5EFFF" Offset=".77"/></LinearGradientBrush></Window.Background>
   <Window.Resources>
     <Style TargetType="Button">
@@ -30,7 +30,7 @@
           <StackPanel Orientation="Horizontal">
             <Image x:Name="Pig" Width="65" Height="65" Margin="4,0,7,0" RenderOptions.BitmapScalingMode="HighQuality"/>
             <TextBlock Text="贴祝" FontSize="29" FontWeight="Bold" Foreground="#101C36" VerticalAlignment="Center"/>
-            <Border Background="#145AFF" CornerRadius="12" VerticalAlignment="Center" Height="22" Width="32" Margin="6,-7,0,0"><TextBlock Text="2.0" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <Border Background="#145AFF" CornerRadius="12" VerticalAlignment="Center" Height="22" Width="45" Margin="6,-7,0,0"><TextBlock Text="2.1.2" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           </StackPanel>
         </Button>
         <Button x:Name="Open" Grid.Row="1" Content="＋   打开群聊" Height="44"/>
@@ -56,7 +56,7 @@
                 <Image x:Name="Pod" Width="346" Height="279" Cursor="Hand" ToolTip="点我试试「贴猪」" RenderOptions.BitmapScalingMode="HighQuality"/>
               </Grid>
               <TextBlock Text="今天，贴什么？" Foreground="#101C36" FontWeight="Bold" FontSize="34" HorizontalAlignment="Center"/>
-              <TextBlock Text="㊗、糖果、马……18 款表情，选好再贴。" Foreground="#61718B" FontSize="16" HorizontalAlignment="Center" Margin="0,8,0,24"/>
+              <TextBlock Text="搜一搜「猪」，选好表情再贴。" Foreground="#61718B" FontSize="16" HorizontalAlignment="Center" Margin="0,8,0,24"/>
               <Grid Width="520" Height="51">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="140"/></Grid.ColumnDefinitions>
                 <Border Background="#F6F9FE" BorderBrush="#D5E3FA" BorderThickness="1" CornerRadius="14">
@@ -86,10 +86,29 @@
             </DockPanel>
             <Border x:Name="Palette" Grid.Row="2" Grid.RowSpan="2" VerticalAlignment="Top" Panel.ZIndex="5" Background="#FFFFFF" CornerRadius="16" Padding="13,10,13,13" BorderBrush="#C9DAFB" BorderThickness="1" Margin="0,5,0,0" Visibility="Collapsed">
               <Border.Effect><DropShadowEffect BlurRadius="14" Color="#263F7B" ShadowDepth="5" Opacity=".17"/></Border.Effect>
-              <StackPanel>
-                <DockPanel Margin="5,0,1,8"><Button x:Name="HideFace" DockPanel.Dock="Right" Content="×" MinHeight="23" Padding="9,1" FontSize="17" Background="Transparent"/><TextBlock Text="选好表情，再点消息。换一个还能接着贴。" Foreground="#375882" VerticalAlignment="Center" FontSize="13"/></DockPanel>
-                <UniformGrid x:Name="Faces" Columns="6"/>
-              </StackPanel>
+              <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="3,0,1,7">
+                  <Button x:Name="HideFace" DockPanel.Dock="Right" Content="×" ToolTip="关闭  Esc" MinHeight="28" Padding="10,1" FontSize="18" Background="Transparent"/>
+                  <TextBlock Text="这次贴什么？" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="#102D57"/>
+                </DockPanel>
+                <Border DockPanel.Dock="Top" CornerRadius="11" Background="#F3F7FF" Margin="3,0,3,8" Height="37">
+                  <Grid>
+                    <TextBlock x:Name="FaceHint" Text="搜名称、编号，或粘贴单个 Emoji" Foreground="#61718B" VerticalAlignment="Center" Margin="13,0" IsHitTestVisible="False"/>
+                    <TextBox x:Name="FaceQuery" Margin="0,0,33,0" MaxLength="64" AutomationProperties.Name="搜索表情"/>
+                    <Button x:Name="ClearFace" Content="×" Foreground="#61718B" Background="Transparent" HorizontalAlignment="Right" MinHeight="23" Padding="10,1" ToolTip="清空搜索"/>
+                  </Grid>
+                </Border>
+                <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,0,2">
+                  <Button x:Name="TabC" Content="常用" Margin="3,0" Padding="4,3" MinHeight="29"/>
+                  <Button x:Name="TabA" Content="动物" Margin="3,0" Padding="4,3" MinHeight="29"/>
+                  <Button x:Name="TabE" Content="Emoji" Margin="3,0" Padding="4,3" MinHeight="29"/>
+                  <Button x:Name="TabQ" Content="QQ 表情" Margin="3,0" Padding="4,3" MinHeight="29"/>
+                </UniformGrid>
+                <TextBlock x:Name="FaceTip" DockPanel.Dock="Bottom" Foreground="#526987" Margin="5,5,4,0" FontSize="12" TextWrapping="Wrap"/>
+                <ScrollViewer x:Name="FaceScroll" MaxHeight="321" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <UniformGrid x:Name="Faces" Columns="6" VerticalAlignment="Top"/>
+                </ScrollViewer>
+              </DockPanel>
             </Border>
             <TextBlock x:Name="Count" Grid.Row="2" FontSize="12" Foreground="#61718B" VerticalAlignment="Center"/>
             <ScrollViewer x:Name="Feed" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Rows"/></ScrollViewer>

@@ -30,10 +30,15 @@ internal sealed class TieZhu {
     Reaction face=Reaction.All[0];
     readonly string faceFile=Path.Combine(LocalQQ.Private,"selected-face.txt");
     readonly DispatcherTimer clock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
-    readonly DispatcherTimer animation=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(24)};
     readonly CancellationTokenSource cancel=new CancellationTokenSource();
     readonly Canvas fun;
-    readonly Stopwatch elapsed=new Stopwatch();
+    readonly System.Windows.Shapes.Rectangle[] pigs=new System.Windows.Shapes.Rectangle[3];
+    readonly TranslateTransform[] positions=new TranslateTransform[3];
+    readonly Task<ImageBrush[]> jumpFrames;
+    ImageBrush[] frames;
+    bool playing;
+    int playId;
+    TimeSpan? firstDraw,lastDraw;
     readonly string pinFile=Path.Combine(LocalQQ.Private,"starred-groups.json");
     readonly string qqFile=Path.Combine(LocalQQ.Private,"qq-path.txt");
     internal Func<long,LocalQQ> factory = null;
@@ -75,6 +80,13 @@ internal sealed class TieZhu {
             win.Icon=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(ico.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
         Get<Image>("Pig").Source=Pic("jump2.png");Get<Image>("Pod").Source=Pic("pod.png");
         fun=Get<Canvas>("Fun");
+        jumpFrames=Task.Run((Func<ImageBrush[]>)LoadJumps);
+        for(int j=0;j<pigs.Length;j++){
+            positions[j]=new TranslateTransform();
+            pigs[j]=new System.Windows.Shapes.Rectangle{Width=76+j*10,Height=76+j*10,
+                RenderTransform=positions[j],Visibility=Visibility.Hidden};
+            fun.Children.Add(pigs[j]);
+        }
         var waves=Get<Canvas>("Waves");
         for(int i=0;i<10;i++){
             var wave=new System.Windows.Shapes.Polyline{Stroke=ColorOf(i<5?"#556899FF":"#443FAAFF"),StrokeThickness=.65};
@@ -96,6 +108,15 @@ internal sealed class TieZhu {
         B("Trial").Click+=async(s,e)=>{if(current==null)await Load(10001,false,false,true);};
         B("ChooseFace").Click+=(s,e)=>ToggleFaces();
         B("HideFace").Click+=(s,e)=>HideFaces();
+        var fq=Get<TextBox>("FaceQuery");
+        fq.TextChanged+=(s,e)=>{if(Get<Border>("Palette").Visibility==Visibility.Visible)DrawFaces();};
+        B("ClearFace").Click+=(s,e)=>{fq.Clear();fq.Focus();};
+        foreach(string tab in new[]{"C","A","E","Q"}){
+            B("Tab"+tab).Click+=(s,e)=>{
+                category=tab;
+                if(fq.Text.Length==0)DrawFaces();else fq.Clear();
+            };
+        }
         Get<ScrollViewer>("Feed").PreviewMouseDown+=(s,e)=>{
             if(Get<Border>("Palette").IsVisible){HideFaces();e.Handled=true;}
         };
@@ -140,10 +161,10 @@ internal sealed class TieZhu {
               &&Get<Grid>("Chat").IsVisible&&!feed.IsMouseOver&&feed.VerticalOffset<1&&win.IsEnabled)
                 await Load(current.Group,false,true);
         };
-        animation.Tick+=(s,e)=>Animate();
         win.Closing+=(s,e)=>{
+            StopPigs();
             if(allowClose)return;
-            if(!pending&&current==null){clock.Stop();animation.Stop();return;}
+            if(!pending&&current==null){clock.Stop();return;}
             e.Cancel=true;
             if(closing)return;
             closing=true;cancel.Cancel();Notice("正在断开并关闭…");
@@ -152,19 +173,51 @@ internal sealed class TieZhu {
         win.Loaded+=(s,e)=>{group.Focus();clock.Start();};
         FillPins();Enabled();
     }
-    void Play() {
-        fun.Children.Clear();
-        for(int j=0;j<3;j++)fun.Children.Add(new Image{Width=76+j*10,Height=76+j*10,Source=Pic("jump2.png")});
-        elapsed.Restart();animation.Start();
+    // Decode once off the UI thread. Only frozen brushes cross dispatchers.
+    static ImageBrush[] LoadJumps(){
+        var result=new ImageBrush[12];
+        for(int i=0;i<result.Length;i++){
+            using(var stream=Resource("jump"+i+".png")){
+                var bitmap=BitmapFrame.Create(stream,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+                bitmap.Freeze();
+                var brush=new ImageBrush(bitmap){Stretch=Stretch.Uniform};
+                brush.Freeze();result[i]=brush;
+            }
+        }
+        return result;
     }
-    void Animate() {
-        double t=elapsed.Elapsed.TotalSeconds;
-        if(t>3.15){animation.Stop();fun.Children.Clear();return;}
-        for(int j=0;j<fun.Children.Count;j++){
-            var img=(Image)fun.Children[j];double u=(t-.19*j)/2.55;
-            img.Source=Pic("jump"+((int)(t*18+j*3)%12)+".png");
-            Canvas.SetLeft(img,-106+u*(win.ActualWidth+220));
-            Canvas.SetTop(img,win.ActualHeight-147-j*69-72*Math.Abs(Math.Sin(4*Math.PI*u)));
+    async void Play(){
+        if(closing)return;
+        int request=++playId;
+        try{frames=await jumpFrames;}
+        catch(Exception){return;}
+        if(closing||request!=playId)return;
+        firstDraw=lastDraw=null;
+        if(!playing){CompositionTarget.Rendering+=Animate;playing=true;}
+    }
+    void StopPigs(){
+        ++playId;
+        if(playing){CompositionTarget.Rendering-=Animate;playing=false;}
+        foreach(var pig in pigs)pig.Visibility=Visibility.Hidden;
+    }
+    void Animate(object sender,EventArgs args){
+        var now=((RenderingEventArgs)args).RenderingTime;
+        if(!playing||now==lastDraw)return;
+        if(!firstDraw.HasValue)firstDraw=now;
+        lastDraw=now;
+        DrawPigs((now-firstDraw.Value).TotalSeconds);
+    }
+    void DrawPigs(double t){
+        if(t>=3.15){StopPigs();return;}
+        for(int j=0;j<pigs.Length;j++){
+            var pig=pigs[j];double u=(t-.19*j)/2.55;
+            if(u<0||u>=1){pig.Visibility=Visibility.Hidden;continue;}
+            var frame=frames[((int)(t*18)+j*3)%frames.Length];
+            if(pig.Fill!=frame)pig.Fill=frame;
+            // Translation does not invalidate the layout of the chat window.
+            positions[j].X=-106+u*(fun.ActualWidth+220);
+            positions[j].Y=fun.ActualHeight-147-j*69-72*Math.Abs(Math.Sin(4*Math.PI*u));
+            pig.Visibility=Visibility.Visible;
         }
     }
     void Enabled() {
@@ -342,10 +395,18 @@ internal sealed class TieZhu {
     }
     Reaction SavedFace(){
         string id=ReadText(faceFile);
-        return Reaction.All.FirstOrDefault(f=>f.Id==id)??Reaction.All[0];
+        return Reaction.Find(id)??Reaction.All[0];
     }
-    static Image Icon(Reaction item,int size){
-        var img=new Image{Source=item.Art,Width=size,Height=size};
+    static FrameworkElement Icon(Reaction item,int size){
+        var source=item.Preview();
+        if(source==null){
+            var t=Label(item.QQ?item.Name:item.Glyph,item.QQ?11:size*.86,"#17305F",true);
+            if(!item.QQ)t.FontFamily=new FontFamily("Segoe UI Emoji");
+            t.TextAlignment=TextAlignment.Center;t.VerticalAlignment=VerticalAlignment.Center;
+            t.MaxWidth=item.QQ?59:size+7;
+            return t;
+        }
+        var img=new Image{Source=source,Width=size,Height=size};
         RenderOptions.SetBitmapScalingMode(img,BitmapScalingMode.HighQuality);return img;
     }
     StackPanel IconLabel(Reaction item,string label,int size,bool active=false){
@@ -363,28 +424,53 @@ internal sealed class TieZhu {
         if(pending)return;
         face=item;SyncPicker();HideFaces();
         double y=feed.VerticalOffset;Render();feed.ScrollToVerticalOffset(y);
-        Notice("已选「"+face.Name+"」。点消息右侧贴上，再点撤下。");
+        Notice("已选「"+face.Name+"」。"+(face.Trial?"这是试贴项，QQ 可能不接受。":"点消息右侧贴上，再点撤下。"));
         if(!(current is DemoChat)){
             try{Directory.CreateDirectory(LocalQQ.Private);File.WriteAllText(faceFile,face.Id);}
             catch(IOException){}catch(UnauthorizedAccessException){}
         }
     }
+    string category="C";
     internal void ToggleFaces(){
         if(pending)return;
         if(Get<Border>("Palette").IsVisible){HideFaces();return;}
-        var grid=Get<System.Windows.Controls.Primitives.UniformGrid>("Faces");grid.Children.Clear();
-        foreach(var item in Reaction.All){
-            var content=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center};
-            content.Children.Add(Icon(item,30));
-            var name=Label(item.Name,12,item==face?"#FFFFFF":"#1C3D6E",true);
-            name.HorizontalAlignment=HorizontalAlignment.Center;name.Margin=new Thickness(0,3,0,0);
-            content.Children.Add(name);
-            var button=new Button{Tag=item,Padding=new Thickness(2,6,2,6),Margin=new Thickness(3),
-                Background=ColorOf(item==face?"#185BF2":"#EFF5FF"),Content=content,ToolTip=item.Name+"  ·  "+item.Id};
-            System.Windows.Automation.AutomationProperties.SetName(button,item.Name);
-            button.Click+=(s,e)=>SelectFace(item);grid.Children.Add(button);
-        }
+        category="C";
+        var input=Get<TextBox>("FaceQuery");
+        input.Clear();
         Show("Palette",true);
+        DrawFaces();
+        input.Focus();
+    }
+    internal void DrawFaces(){
+        var grid=Get<System.Windows.Controls.Primitives.UniformGrid>("Faces");
+        grid.Children.Clear();
+        string q=Get<TextBox>("FaceQuery").Text.Trim();
+        Show("FaceHint",q=="");
+        foreach(string tab in new[]{"C","A","E","Q"}){
+            bool active=q=="" && tab==category;
+            B("Tab"+tab).Background=ColorOf(active?"#185BF2":"#EFF5FF");
+            B("Tab"+tab).Foreground=ColorOf(active?"#FFFFFF":"#315FA0");
+        }
+        var found=Reaction.Results(category,q);
+        L("FaceTip").Text=found.Count==0?"没找到。试试搜「猪」或粘贴单个 Emoji。":
+          (q!=""?"全库搜索 · "+found.Count+" 项   ":"")+"选好后再点消息。能否贴上由 QQ 决定。";
+        foreach(var item in found){
+            bool on=item.Id==face.Id;
+            var content=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center};
+            var preview=item.QQ&&item.Preview()==null?
+               (FrameworkElement)Label("QQ · "+item.Id,11,on?"#E7EEFF":"#675BBD",true):Icon(item,29);
+            preview.HorizontalAlignment=HorizontalAlignment.Center;
+            content.Children.Add(new Border{Height=31,Child=preview});
+            var name=Label(item.Name+(item.Trial?"·试贴":""),item.Name.Length>4||item.Trial?10.5:12,on?"#FFFFFF":"#1C3D6E",true);
+            name.MaxWidth=71;name.HorizontalAlignment=HorizontalAlignment.Center;name.Margin=new Thickness(0,3,0,0);
+            content.Children.Add(name);
+            var button=new Button{Tag=item,Padding=new Thickness(1,5,1,5),Margin=new Thickness(3),Height=65,
+                Background=ColorOf(on?"#185BF2":item.QQ?"#F2EFFF":"#EFF5FF"),Content=content,
+                ToolTip=item.Name+"  ·  "+(item.QQ?"QQ ":"Emoji ")+item.Id+(item.Trial?"  ·  试贴":"")};
+            System.Windows.Automation.AutomationProperties.SetName(button,item.Name);
+            button.Click+=(s,e)=>SelectFace(item); grid.Children.Add(button);
+        }
+        Get<ScrollViewer>("FaceScroll").ScrollToTop();
     }
     internal bool Has(ChatLine m,Reaction item){return given.ContainsKey(m.Key)&&given[m.Key].Contains(item);}
     internal async Task React(ChatLine row,Reaction item,bool add) {
@@ -422,7 +508,7 @@ internal sealed class TieZhu {
             var body=Label(m.Body,16,"#101C36");body.Margin=new Thickness(0,5,0,0);text.Children.Add(body);text.MouseLeftButtonUp+=(s,e)=>detail();
             if(given.ContainsKey(m.Key)&&given[m.Key].Count>0){
                 var chips=new WrapPanel{Margin=new Thickness(0,5,0,0)};
-                foreach(var sticker in Reaction.All.Where(r=>Has(m,r))){
+                foreach(var sticker in given[m.Key].OrderBy(r=>r.Id)){
                     var chip=new Button{Content=Icon(sticker,19),Padding=new Thickness(7,3,7,3),MinHeight=25,
                         Margin=new Thickness(0,1,4,1),ToolTip="撤下「"+sticker.Name+"」"};
                     chip.Click+=(s,e)=>Stamp(m,sticker,false);chips.Children.Add(chip);
@@ -447,7 +533,7 @@ internal sealed class TieZhu {
         } catch(Exception err) {done=true;Notice(err.Message,true);}
         finally {
             pending=false;Enabled();
-            if(closing){allowClose=true;clock.Stop();animation.Stop();win.Close();}
+            if(closing){allowClose=true;clock.Stop();StopPigs();win.Close();}
         }
     }
     [STAThread]

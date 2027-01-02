@@ -1,11 +1,11 @@
-# 贴㊗️ · 安卓 2.1.1 和 Windows 2.1
+# 贴㊗️ · 安卓 2.1.2 和 Windows 2.1.2
 
 > 疯狂星期四，V 我 50。  
 > 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
 QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-**[下载安卓 2.1.1 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/TieZhu-2.1.1-Android.apk)　·　[下载 Windows 2.1 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1/TieZhu.exe)**　·　[安卓安装说明](Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.1)
+**[下载安卓 2.1.2 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.2)
 
 ![贴祝的小猪](祝宝/jump2.png)
 
@@ -24,9 +24,11 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 安卓手机
 
-**已经卡在「正在准备 PRoot」或「Termux 安装组件失败」？** 如果旧任务还在跑，先点「停止并返回」。等它结束后，用上方 APK 覆盖安装贴祝，再打开一次 Termux。回到贴祝往下滑，点「重试连接」。已授权的不用重贴命令，保留原来的 Termux 和数据。
+**旧版提示「腾讯 Linux QQ 安装失败」、卡在 PRoot 或下载 Ubuntu 组件？** 如果旧任务还在跑，先点「停止并返回」。等它结束后，用上方 APK 覆盖安装贴祝，再打开一次 Termux。回到贴祝往下滑，点「重试连接」。已授权的不用重贴命令，保留原来的 Termux 和数据。
 
-2.1.1 升级 OpenSSL 时自动保留原配置，避免后台安装等人按回车。PRoot 和 X11 命令优先用清华源，失败后依次尝试北外、中科大和原软件源。仅对本次安装生效。下载超时、其他任务占用、空间不足会分别提示。
+2.1.2 修复了 Ubuntu 安装器找不到本地 Linux QQ 安装包路径的问题。现在能分别看到下载 QQ、准备依赖和安装 QQ 的进度。无需卸载 Termux、开 SSH 或手动安装 QQ。
+
+升级 OpenSSL 时自动保留原配置，避免后台安装等人按回车。PRoot 和 X11 命令优先用清华源，失败后依次尝试北外、中科大和原软件源。仅对本次安装生效。下载超时、其他任务占用、空间不足会分别提示。
 
 1. Android 8 以上的 ARM64 手机直接装 APK，免 Root，不需要电脑。先打开贴祝，点「直接安装 Termux」，已有 Termux 会跳过。
 2. 点「复制设置并打开 Termux」，等出现 `$` 后粘贴、回车，回贴祝授权。此设置会允许已获授权的应用在 Termux 执行命令，权限只给信任的应用。
@@ -35,9 +37,11 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 安卓连接功能仍在试用阶段。尚未用实体手机走完扫码和群回应流程。保持 Termux 在后台运行，登录 Linux QQ 可能让同账号的电脑 QQ 下线。两个版本可以各自独立运行。
 
-[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
+[安卓安装和排错说明](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/Android-Guide.md)　·　[上游手机说明](https://github.com/RinkaSK/NeroNet/blob/main/docs/PROOT.md)
 
 ## Windows 10 / 11 x64
+
+2.1.2 优化了点左上角图标后跑出来的三只小猪。现在会提前准备好图片，跑动时只移动图形，减少卡顿。退出旧版后换成新的 TieZhu.exe 即可，收藏和设置会保留。
 
 1. 登录电脑版 QQ，双击 `TieZhu.exe`。不用安装 Python。
 2. 粘贴群号，按回车。程序会自动找 QQ，缩到托盘也能识别。只有找不到才会弹窗选路径。多账号时按提示选登录中的账号。首次连接要联网，失败时点「载入消息」重试。
@@ -73,10 +77,10 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 自己编译
 
-请先下载 [Windows 2.1 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1/TieZhu-2.1-source.zip)。仓库根目录的 Windows 代码仍为较早版本。在 Windows 10 / 11 x64 上解压源码包，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
+请先下载 [Windows 2.1.2 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Windows-source.zip)。也可以直接使用仓库根目录的 Windows 代码。在 Windows 10 / 11 x64 上解压源码包，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
 
 入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。表情目录在 `catalog.tsv`，不需要 Python。
 
-安卓 2.1.1 的源码和[编译方法](Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.1 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.1/TieZhu-2.1.1-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
+安卓 2.1.2 的源码和[编译方法](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)在 `Android/`。也可以直接下载[安卓 2.1.2 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Android-source.zip)。2.1 双端源码包里的安卓代码属于旧版。APK 和 EXE 都不捆绑运行环境。
 
 Windows 优先用 QQ 本地资源展示更多表情，找不到图片时用系统字体或名称。内置常用表情图来自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，依据 [Apache 2.0](Noto-Emoji-LICENSE.txt) 使用。原图按「十进制码点、中文名、Base64 PNG」保存于 Reactions.tsv。表情选择参考 [QQNT-Toolbox](https://github.com/MeiYongAI/QQNT-Toolbox/blob/main/src/reaction-catalog.js)。

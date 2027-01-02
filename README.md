@@ -7,7 +7,7 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 **[下载安卓 2.1.2 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.2)
 
-**B 站作者** [一只鸽_Official](https://space.bilibili.com/45031349)（UID 45031349）　·　[观看贴㊗️ 2.0 视频](https://www.bilibili.com/video/BV1pw2iz6ExH/)
+**B 站作者** [一只鸽_Official](https://space.bilibili.com/45031349)（UID 45031349）　·　[观看贴㊗️ 1.0 视频](https://www.bilibili.com/video/BV1mS2yz6ELF/)　·　[观看贴㊗️ 2.0 视频](https://www.bilibili.com/video/BV1pw2iz6ExH/)
 
 ![贴祝的小猪](祝宝/jump2.png)
 

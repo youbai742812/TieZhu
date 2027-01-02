@@ -7,8 +7,8 @@ using System.Windows.Media.Imaging;
 using Dict=System.Collections.Generic.Dictionary<string,object>;
 
 [assembly:AssemblyTitle("贴祝")]
-[assembly:AssemblyVersion("2.1.0.0")]
-[assembly:AssemblyFileVersion("2.1.0.0")]
+[assembly:AssemblyVersion("2.1.4.0")]
+[assembly:AssemblyFileVersion("2.1.4.0")]
 
 internal sealed class Reaction {
     internal readonly string Id, Name, Glyph, Tags, Aliases;

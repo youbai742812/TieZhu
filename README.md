@@ -1,11 +1,11 @@
-# 贴㊗️ · 安卓 2.1.4 和 Windows 2.1.2
+# 贴㊗️ · 安卓 2.1.4 和 Windows 2.1.4
 
 > 疯狂星期四，V 我 50。  
 > 五十没有，先 V 你一只 🐔，再送个 ㊗️。
 
 QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能给原消息贴表情，群里不会多出一条新消息。
 
-**[下载安卓 2.1.4 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu-2.1.4-Android.apk)　·　[下载 Windows 2.1.2 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.4)
+**[下载安卓 2.1.4 APK](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu-2.1.4-Android.apk)　·　[下载 Windows 2.1.4 EXE](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu.exe)**　·　[安卓安装说明](https://github.com/youbai742812/TieZhu/blob/main/Android/README.md)　·　[发布说明](https://github.com/youbai742812/TieZhu/releases/tag/v2.1.4)
 
 **B 站作者** [一只鸽_Official](https://space.bilibili.com/45031349)（UID 45031349）　·　[观看贴㊗️ 1.0 视频](https://www.bilibili.com/video/BV1mS2yz6ELF/)　·　[观看贴㊗️ 2.0 视频](https://www.bilibili.com/video/BV1pw2iz6ExH/)
 
@@ -15,8 +15,9 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 原来的 18 款仍在「常用」。新增「动物」「Emoji」「QQ 表情」和跨分类搜索。选好后再点消息，选表情本身不会发送任何内容。
 
-- 想要整只 🐖，在「换表情」搜 `128022` 或粘贴 🐖，选「小猪 · 试贴」。🐷 是猪脸（`128055`），QQ 自带的猪头编号是 `46`。直接粘贴 🐷 只会搜到猪脸。群里能否贴上、看到什么画风，取决于 QQ。
-- 搜名称或编号，比如「猪」「128055」「46」。目录外可以直接粘贴一个单码点 Emoji 试贴，暂不拆分肤色、旗帜或多人组合。整只小猪和自选项会标明「试贴」。
+- **想贴整只 🐖？** 点「换表情」，常用第一排里，🐷 猪脸旁边就是「全身猪 · 试贴」。搜 🐷 会一起列出这两只，搜「猪」还能找到 QQ 猪头。想直接选全身猪可以搜 🐖、全身猪或 `128022`。猪脸是 `128055`，QQ 猪头是 `46`。
+- 全身猪会单独请求 `128022`。QQ 不接受时不会自动换成猪脸，也不会发图片。模拟群可试贴和撤下，真实群能否贴上、看到什么画风取决于 QQ。
+- 搜名称或编号，比如「猪」「128055」「46」。目录外可以直接粘贴一个单码点 Emoji 试贴，暂不拆分肤色、旗帜或多人组合。全身猪和自选项会标明「试贴」。
 - 名称与编号取自 QQ 桌面版 9.9.39 的表情目录。目录里也有 QQ 可能不接受的项目，能否回应以真实群消息为准。
 
 - 两端都能先用模拟群聊试贴，不会连接 QQ。真实连接需要首次联网下载组件，以后会复用。
@@ -83,7 +84,7 @@ QQ 群消息回应里找不到 ㊗️ 了？现在用电脑或安卓手机就能
 
 ## 自己编译
 
-请先下载 [Windows 2.1.2 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.2/TieZhu-2.1.2-Windows-source.zip)。也可以直接使用仓库根目录的 Windows 代码。在 Windows 10 / 11 x64 上解压源码包，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
+请先下载 [Windows 2.1.4 源码包](https://github.com/youbai742812/TieZhu/releases/download/v2.1.4/TieZhu-2.1.4-Windows-source.zip)。也可以直接使用仓库根目录的 Windows 代码。在 Windows 10 / 11 x64 上解压源码包，运行 `build.cmd`，会在源码目录生成 `TieZhu.exe`。构建使用系统自带的 C# 编译器，不需要额外安装 SDK。
 
 入口在 `TieZhu.cs`，界面在 `Window.xaml`，下载管理和 QQ 连接分别在 `Components.cs` 和 `QQ.cs`。表情目录在 `catalog.tsv`，不需要 Python。
 

@@ -9,6 +9,55 @@ save() { step=$1; printf '%s\n' "$step" > "$box/state"; }
 cancel() { if [[ -e "$box/stop" ]]; then exit 0; fi; }
 mirror_args=()
 apt() { apt-get "${mirror_args[@]}" -o Acquire::Retries=1 -o Acquire::https::Timeout=18 -o Acquire::http::Timeout=18 -o Acquire::Languages=none -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold -o APT::Update::Error-Mode=any -y "$@"; }
+fetch_packages() {
+    local log="$box/fetch.log"
+    if apt install --download-only --no-install-recommends "$@" 2>&1 | tee "$log"; then
+        rm -f "$log"
+        return 0
+    fi
+    if grep -Eqi 'dpkg was interrupted|dpkg --configure -a' "$log"; then
+        # Only repair interrupted packages inside this app's own Ubuntu.
+        rm -f "$log"
+        say ubuntu-repair
+        dpkg --force-confold --configure -a || { say ubuntu-interrupted; exit 1; }
+        apt install --download-only --no-install-recommends "$@" || return 1
+        return 0
+    fi
+    if grep -Eqi 'No space left on device|not enough free space|ENOSPC' "$log"; then
+        say ubuntu-space
+        exit 1
+    fi
+    if grep -Eqi 'Could not get lock|Unable to acquire .*lock' "$log"; then
+        say ubuntu-lock
+        exit 1
+    fi
+    rm -f "$log"
+    return 1
+}
+install_packages() {
+    local stage=$1 log="$box/install.log" rc
+    shift
+    # With a local .deb, Ubuntu APT's --no-download can lose its absolute
+    # pathname. Let APT reuse the downloaded dependencies normally instead.
+    local -a options=()
+    if [[ $stage == libs ]]; then options+=(--no-download); fi
+    say "$stage-install"
+    if apt install "${options[@]}" --no-install-recommends "$@" 2>&1 | tee "$log"; then
+        rm -f "$log"
+        return 0
+    else
+        rc=$?
+    fi
+    if grep -Eqi 'No space left on device|not enough free space|ENOSPC' "$log"; then
+        say ubuntu-space
+    elif grep -Eqi 'Could not get lock|Unable to acquire .*lock' "$log"; then
+        say ubuntu-lock
+    elif grep -Eqi 'dpkg was interrupted|dpkg --configure -a' "$log"; then
+        say ubuntu-interrupted
+    fi
+    rm -f "$log"
+    return "$rc"
+}
 ubuntu_packages() {
     local stage=$1
     shift
@@ -26,22 +75,21 @@ ubuntu_packages() {
         if [[ -r "$box/tls-ca.pem" ]]; then
             mirror_args+=(-o "Acquire::https::CAInfo=$box/tls-ca.pem")
         fi
-        say "libs-$route"
-        if { [[ $stage == qq && $route == "$previous" ]] || apt update; } && apt install --download-only --no-install-recommends "$@"; then
+        say "$stage-$route"
+        if { [[ $stage == qq && $route == "$previous" ]] || apt update; } && fetch_packages "$@"; then
             cancel
-            say "$stage"
-            apt install --no-download --no-install-recommends "$@"
+            install_packages "$stage" "$@" || return $?
             printf '%s\n' "$route" > "$box/apt-route"
             return 0
         fi
         mirror_args=()
     done
     cancel
-    say libs-original
+    say "$stage-original"
     apt update
+    fetch_packages "$@"
     cancel
-    say "$stage"
-    apt install --no-install-recommends "$@"
+    install_packages "$stage" "$@" || return $?
     printf '%s\n' original > "$box/apt-route"
 }
 get() { wget -q --https-only --timeout=35 --tries=3 -O "$1" "$2"; }
@@ -54,14 +102,14 @@ if [[ $step == ubuntu ]]; then
 fi
 cancel
 if [[ $step == libs ]]; then
-    say qq
-    get linuxqq.deb 'https://qqdl.gtimg.cn/qqfile/QQNT/9.9.38/beta/94678ac2/linuxqq_3.2.36-55173_arm64.deb'
+    say qq-download
+    wget -nv --https-only --timeout=35 --tries=3 --continue -O /root/linuxqq.deb 'https://qqdl.gtimg.cn/qqfile/QQNT/9.9.38/beta/94678ac2/linuxqq_3.2.36-55173_arm64.deb'
     cancel
     chmod 644 linuxqq.deb
-    ubuntu_packages qq ./linuxqq.deb
+    ubuntu_packages qq /root/linuxqq.deb
     save qq
     rm -f linuxqq.deb "$box/apt-route" "$box/ubuntu-tuna.list" "$box/tls-ca.pem"
-    apt clean
+    apt clean || :
 fi
 cancel
 if [[ $step == qq ]]; then
